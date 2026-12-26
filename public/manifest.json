@@ -1,0 +1,19 @@
+{
+  "name": "SakuraN5 — Japanese N5 Learning",
+  "short_name": "SakuraN5",
+  "description": "A calm, beginner-friendly JLPT N5 Japanese self-study platform with scripts, vocabulary, kanji, grammar, flashcards, and practice exams.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff9f3",
+  "theme_color": "#e98ba7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./images/mochi.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
