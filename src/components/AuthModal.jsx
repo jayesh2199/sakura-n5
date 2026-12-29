@@ -62,17 +62,17 @@ export default function AuthModal() {
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" onClick={() => setAuthOpen(false)}>
-      <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header" style={{ marginBottom: 12 }}>
+      <div className="modal-card" style={{ maxWidth: 460, padding: '18px 22px', maxHeight: '94vh' }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header" style={{ marginBottom: 10 }}>
           <div className="flex items-center gap-3">
             <img
               src={`${import.meta.env.BASE_URL}images/mochi.jpg`}
               alt="Mochi mascot"
-              style={{ width: 46, height: 46, borderRadius: 14, border: '2px solid var(--sakura-mid)' }}
+              style={{ width: 42, height: 42, borderRadius: 13, border: '2px solid var(--sakura-mid)' }}
             />
             <div>
-              <h2 id="auth-modal-title" style={{ fontSize: '1.3rem' }}>
-                {authMode === 'signup' ? 'Create Account' : 'Sign In'} <span className="jp" style={{ fontSize: '0.85rem', color: 'var(--sakura-deep)' }}>アカウント</span>
+              <h2 id="auth-modal-title" style={{ fontSize: '1.22rem' }}>
+                {authMode === 'signup' ? 'Create Account' : 'Sign In'} <span className="jp" style={{ fontSize: '0.82rem', color: 'var(--sakura-deep)' }}>アカウント</span>
               </h2>
               <div className="text-xs text-muted">Private local profile on this device</div>
             </div>
@@ -82,7 +82,7 @@ export default function AuthModal() {
           </button>
         </div>
 
-        <div className="tabs" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', marginBottom: 16 }}>
+        <div className="tabs" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', marginBottom: 12 }}>
           <button type="button" className={`tab-btn ${authMode === 'login' ? 'active' : ''}`} onClick={() => switchMode('login')}>
             <LogIn size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} /> Sign In
           </button>
@@ -91,7 +91,7 @@ export default function AuthModal() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
           {authMode === 'signup' && (
             <div>
               <label className="text-xs font-bold text-soft" htmlFor="auth-name">Display Name</label>

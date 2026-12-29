@@ -5,25 +5,87 @@ import OnboardingModal from './components/OnboardingModal';
 import AuthModal from './components/AuthModal';
 import HomePage from './pages/HomePage';
 
+// Resilient lazy loader: automatically recovers ONCE if a stale cached chunk 404s after a new deploy
+function lazyWithRetry(importer) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem('sakura_chunk_retry');
+      return mod;
+    } catch (err) {
+      const alreadyRetried = sessionStorage.getItem('sakura_chunk_retry') === '1';
+      if (!alreadyRetried) {
+        sessionStorage.setItem('sakura_chunk_retry', '1');
+        if ('caches' in window) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch {
+            // Ignore cache clear failure
+          }
+        }
+        window.location.reload();
+        return new Promise(() => {}); // Wait while reloading
+      }
+      throw err;
+    }
+  });
+}
+
+// Route-level Error Boundary preventing blank screens on chunk or render errors
+class PageErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="card" style={{ textAlign: 'center', padding: 36 }}>
+          <div className="jp" style={{ fontSize: '1.6rem', color: 'var(--sakura-deep)' }}>さくら</div>
+          <h2 style={{ fontSize: '1.2rem', marginTop: 8 }}>A new update is ready!</h2>
+          <p className="text-sm text-soft mt-2 mb-3">
+            Tap below to refresh SakuraN5 and load the latest lesson files. Your saved progress will stay completely safe.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              sessionStorage.removeItem('sakura_chunk_retry');
+              window.location.reload();
+            }}
+          >
+            Refresh Now
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // Route-level code splitting for faster mobile initial load
-const KanaCoursePage = lazy(() => import('./pages/KanaCoursePage'));
-const VocabularyPage = lazy(() => import('./pages/VocabularyPage'));
-const KanjiPage = lazy(() => import('./pages/KanjiPage'));
-const GrammarPage = lazy(() => import('./pages/GrammarPage'));
-const SentenceBuilderPage = lazy(() => import('./pages/SentenceBuilderPage'));
-const ReadingPage = lazy(() => import('./pages/ReadingPage'));
-const ListeningPage = lazy(() => import('./pages/ListeningPage'));
-const SpeakingPage = lazy(() => import('./pages/SpeakingPage'));
-const WritingPage = lazy(() => import('./pages/WritingPage'));
-const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
-const ExamCentrePage = lazy(() => import('./pages/ExamCentrePage'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const DictionaryPage = lazy(() => import('./pages/DictionaryPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const DailyPracticePage = lazy(() => import('./pages/DailyPracticePage'));
-const MistakeReviewPage = lazy(() => import('./pages/MistakeReviewPage'));
-const CurriculumMapPage = lazy(() => import('./pages/CurriculumMapPage'));
-const ResourceLibraryPage = lazy(() => import('./pages/ResourceLibraryPage'));
+const KanaCoursePage = lazyWithRetry(() => import('./pages/KanaCoursePage'));
+const VocabularyPage = lazyWithRetry(() => import('./pages/VocabularyPage'));
+const KanjiPage = lazyWithRetry(() => import('./pages/KanjiPage'));
+const GrammarPage = lazyWithRetry(() => import('./pages/GrammarPage'));
+const SentenceBuilderPage = lazyWithRetry(() => import('./pages/SentenceBuilderPage'));
+const ReadingPage = lazyWithRetry(() => import('./pages/ReadingPage'));
+const ListeningPage = lazyWithRetry(() => import('./pages/ListeningPage'));
+const SpeakingPage = lazyWithRetry(() => import('./pages/SpeakingPage'));
+const WritingPage = lazyWithRetry(() => import('./pages/WritingPage'));
+const FlashcardsPage = lazyWithRetry(() => import('./pages/FlashcardsPage'));
+const ExamCentrePage = lazyWithRetry(() => import('./pages/ExamCentrePage'));
+const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
+const DictionaryPage = lazyWithRetry(() => import('./pages/DictionaryPage'));
+const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
+const DailyPracticePage = lazyWithRetry(() => import('./pages/DailyPracticePage'));
+const MistakeReviewPage = lazyWithRetry(() => import('./pages/MistakeReviewPage'));
+const CurriculumMapPage = lazyWithRetry(() => import('./pages/CurriculumMapPage'));
+const ResourceLibraryPage = lazyWithRetry(() => import('./pages/ResourceLibraryPage'));
 
 function PageFallback() {
   return (
@@ -101,7 +163,11 @@ function AppRouter() {
       return <HomePage />;
   }
 
-  return <Suspense fallback={<PageFallback />}>{node}</Suspense>;
+  return (
+    <PageErrorBoundary key={currentPage}>
+      <Suspense fallback={<PageFallback />}>{node}</Suspense>
+    </PageErrorBoundary>
+  );
 }
 
 export default function App() {
