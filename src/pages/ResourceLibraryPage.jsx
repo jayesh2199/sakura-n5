@@ -173,7 +173,7 @@ export default function ResourceLibraryPage() {
         <div>
           <h1 className="page-title">Educational Resource Library <span className="jp-sub">しりょう</span></h1>
           <p className="page-subtitle">
-            Download original SakuraN5 printable PDFs, Kanji worksheets, and PPTX lesson decks — or upload your own study notes (stored privately in your browser).
+            Download original ZERO TO JAPAN printable PDFs, Kanji worksheets, and PPTX lesson decks — or upload your own study notes (stored privately in your browser).
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setShowUploadForm((v) => !v)}>
@@ -182,7 +182,7 @@ export default function ResourceLibraryPage() {
       </div>
 
       <MascotCallout mascot="mochi">
-        All built-in PDFs and slide decks are generated directly from original SakuraN5 lessons with embedded Japanese fonts — zero copied textbook pages! Uploaded files stay strictly private on your device.
+        All built-in PDFs and slide decks are generated directly from original ZERO TO JAPAN lessons with embedded Japanese fonts — zero copied textbook pages! Uploaded files stay strictly private on your device.
       </MascotCallout>
 
       {showUploadForm && (

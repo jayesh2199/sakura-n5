@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { X, Award, RotateCcw, Sparkles, CheckCircle2 } from 'lucide-react';
 import { HIRAGANA_BASIC, HIRAGANA_GROUPS, HIRAGANA_DAKUTEN, HIRAGANA_YOON, HIRAGANA_RULES } from '../data/hiragana';
 import { KATAKANA_BASIC, KATAKANA_GROUPS, KATAKANA_DAKUTEN, KATAKANA_YOON, KATAKANA_RULES } from '../data/katakana';
@@ -24,6 +24,13 @@ export default function KanaCoursePage({ script = 'hiragana' }) {
   const [tab, setTab] = useState('chart'); // chart | dakuten | yoon | rules | practice
   const [selectedChar, setSelectedChar] = useState(null);
   const [quizConfig, setQuizConfig] = useState(null);
+
+  useEffect(() => {
+    if (!selectedChar) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSelectedChar(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedChar]);
 
   // Matching game state
   const [matchMode, setMatchMode] = useState(false);

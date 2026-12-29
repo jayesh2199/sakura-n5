@@ -34,7 +34,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sakuran5-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `zero-to-japan-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast('Progress backup downloaded!');

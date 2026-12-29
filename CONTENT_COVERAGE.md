@@ -1,45 +1,50 @@
-# SakuraN5 — Content Coverage Audit (v2 Ecosystem)
+# Content Coverage — ZERO TO JAPAN (さくらN5)
 
-> **Disclaimer:** The JLPT does not publish an official exhaustive vocabulary, kanji, or grammar list for N5. All counts below reflect verified, duplicate-free, originally authored SakuraN5 material.
+> **Honest JLPT Note:** The official JLPT does not publish an exhaustive vocabulary, kanji, or grammar syllabus for N5. All lists here are independently curated beginner study lists clearly separated into **N5 Core Study** and **Beginner Supplementary** entries.
 
-## Verified Quantitative Coverage
+## Summary Totals (Verified Dec 29, 2026)
 
-| Module | File | Count | Duplicates | Status |
-| :--- | :--- | ---: | ---: | :--- |
-| Hiragana Basic | `src/data/hiragana.js` | 46 / 46 | 0 | Verified |
-| Hiragana Dakuten / Handakuten | `src/data/hiragana.js` | 25 / 25 | 0 | Verified |
-| Hiragana Yōon Combos | `src/data/hiragana.js` | 33 / 33 | 0 | Verified |
-| Katakana Basic | `src/data/katakana.js` | 46 / 46 | 0 | Verified |
-| Katakana Dakuten / Handakuten | `src/data/katakana.js` | 25 / 25 | 0 | Verified |
-| Katakana Yōon & Loanword Combos | `src/data/katakana.js` | 36 | 0 | Verified |
-| Vocabulary (Curated N5 + Beginner) | `src/data/vocabulary.js` | **226** | 0 | Verified (20 categories) |
-| Kanji (Curated N5 + Beginner) | `src/data/kanji.js` | **102** | 0 | Verified (10 categories) |
-| Grammar Lessons | `src/data/grammar.js` + `grammarExtra.js` | **37** | 0 | Verified (incl. all 15 particles) |
-| Grammar Example Sentences | `src/data/grammar.js` + `grammarExtra.js` | **185** | 0 | Verified |
-| Sentence Builder Puzzles | `src/data/sentenceBuilder.js` | 18 | 0 | Verified (multi-order accepted) |
-| Reading Passages (Levels 1–6) | `src/data/reading.js` | 6 | 0 | Verified (12 Qs) |
-| Listening Exercises | `src/data/listening.js` | 18 | 0 | Verified (6 categories) |
-| Listening Dictation Drills | `src/data/listening.js` | **6** | 0 | Verified |
-| Speaking / Shadowing Phrases | `src/data/pronunciation.js` | 10 | 0 | Verified (+4 guide sections) |
-| Everyday Dialogues | `src/data/writingConversations.js` | 10 | 0 | Verified |
-| Writing / Spelling Drills | `src/data/writingConversations.js` | 8 | 0 | Verified |
-| JLPT Mock Exam Questions | `src/data/exams.js` | 25 | 0 | Original items across 3 sections |
-| Curriculum Stages | `src/data/curriculumMap.js` | **10** | 0 | High-level MNN I (1998) aligned |
+| Module | Count | Notes |
+|---|---:|---|
+| **Vocabulary (`src/data/vocabulary_data.json`)** | **1,351** | 1,351 unique IDs & headwords · 0 duplicates · 100% JP/reading/romaji/EN/HI/example (JP+EN+HI) |
+| — N5 Core Study | 931 | Essential JLPT N5 beginner study vocabulary |
+| — Beginner Supplementary | 420 | Extra everyday words helpful for absolute beginners |
+| **Kanji** | 102 | Curated beginner/N5 list with radicals, readings, mnemonics, tracing pad |
+| **Hiragana** | 46 basic + 25 dakuten/handakuten + 33 yōon | Includes special rules (small っ, long vowels) & drawing pad |
+| **Katakana** | 46 basic + 25 dakuten/handakuten + 33 yōon | Includes long vowel mark ー & foreign-word rules |
+| **Grammar Lessons** | 37 | Foundations, all 15 essential particles, core patterns, verb forms, Hinglish/Hindi tips |
+| **Reading Passages** | 6 | Graded passages with tappable glossary words (keyboard accessible) |
+| **Listening & Dictation** | 18 + 6 | Browser `ja-JP` TTS with honest text-based fallback |
+| **Downloadable Resources** | 5 PDFs + 3 PPTX decks | Plus IndexedDB private user uploads (magic-byte validated) |
 
-## Generated Original Downloadable Resources (`public/resources/`)
+## Vocabulary Distribution Across 20 Categories
 
-| File | Format | Pages / Slides | Size | Unicode Font |
-| :--- | :---: | ---: | ---: | :--- |
-| `sakuran5-hiragana-katakana-guide.pdf` | PDF | 4 pages | 45 KB | IPAPGothic embedded |
-| `sakuran5-essential-particles-notes.pdf` | PDF | 4 pages | 50 KB | IPAPGothic embedded |
-| `sakuran5-n5-grammar-handbook.pdf` | PDF | 7 pages | 72 KB | IPAPGothic embedded |
-| `sakuran5-n5-vocabulary-sheet.pdf` | PDF | 7 pages | 107 KB | IPAPGothic embedded |
-| `sakuran5-n5-kanji-worksheet.pdf` | PDF | 5 pages | 76 KB | IPAPGothic embedded |
-| `sakuran5-beginner-deck-foundations.pptx` | PPTX | 5 slides | 34 KB | IPAPGothic styled |
-| `sakuran5-beginner-deck-particles.pptx` | PPTX | 7 slides | 38 KB | IPAPGothic styled |
-| `sakuran5-beginner-deck-verbs-teform.pptx` | PPTX | 4 slides | 33 KB | IPAPGothic styled |
+| Category | Entries |
+|---|---:|
+| Greetings & Expressions | 62 |
+| People & Family | 70 |
+| Numbers & Counting | 68 |
+| Time, Days & Dates | 83 |
+| School & Education | 61 |
+| Food & Drinks | 84 |
+| Places & Directions | 66 |
+| Transportation | 41 |
+| Shopping & Money | 47 |
+| Home & Household | 67 |
+| Nature & Weather | 59 |
+| Animals | 44 |
+| Body & Health | 58 |
+| Common Verbs | 178 |
+| Common Adjectives | 94 |
+| Common Adverbs | 55 |
+| Particles & Grammar Words | 45 |
+| Travel & Communication | 50 |
+| Hobbies & Daily Activities | 49 |
+| Other Beginner Words | 70 |
+| **Total** | **1,351** |
 
-## Reference Source Transparency
+Validated automatically by `npm run validate:vocab` (`scripts/validate_vocabulary.mjs`).
 
-- **Minna no Nihongo I (1998 1st Edition — 3A Corporation):** Table of Contents (Lessons 1–25 + Summary/Appendices) verified from user-supplied PDF. Only high-level grammar/topic concepts were referenced to design independent SakuraN5 lessons. Zero text, dialogues, exercises, or wording copied.
-- **Genki Japanese Textbook:** Edition and Table of Contents have **NOT** been provided yet. No Genki chapter numbers have been invented.
+## Remaining Unverified / External Items
+- *Genki* textbook edition/TOC mapping has **not** been provided by the owner, so no Genki chapter alignment is claimed.
+- Audio playback relies on browser/OS `ja-JP` speech synthesis (not human studio recordings).
