@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Shuffle, RotateCcw, Bookmark } from 'lucide-react';
+import { Shuffle, RotateCcw } from 'lucide-react';
 import { HIRAGANA_BASIC } from '../data/hiragana';
 import { KATAKANA_BASIC } from '../data/katakana';
 import { VOCABULARY } from '../data/vocabulary';

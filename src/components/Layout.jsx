@@ -3,7 +3,7 @@ import {
   Home, BookOpen, Languages, Sparkles, BookMarked, Layers, Blocks,
   FileText, Headphones, Mic, PenTool, WalletCards, GraduationCap,
   BarChart3, Search, Settings, Menu, X, Flame, Star, Sun, Moon,
-  BookOpenCheck, WifiOff, AlertTriangle, CalendarCheck, RotateCcw, Map, FolderDown,
+  BookOpenCheck, WifiOff, AlertTriangle, CalendarCheck, RotateCcw, Map, FolderDown, User, LogIn,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import SearchModal from './SearchModal';
@@ -65,7 +65,7 @@ const MOBILE_TABS = [
 ];
 
 export default function Layout({ children }) {
-  const { state, saveStatus, saveError, currentPage, navigate, isOnline, updateSettings, setSearchOpen } = useApp();
+  const { state, session, openAuth, saveStatus, saveError, currentPage, navigate, isOnline, updateSettings, setSearchOpen } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const openMistakes = (state.mistakes || []).filter((m) => !m.resolved).length;
@@ -143,6 +143,30 @@ export default function Layout({ children }) {
             </div>
           ))}
         </nav>
+
+        <div style={{ padding: '12px 14px', borderTop: '1px solid var(--border)' }}>
+          {session ? (
+            <button
+              type="button"
+              id="sidebar-account-btn"
+              className="nav-item"
+              onClick={() => handleNav('settings')}
+              style={{ background: 'var(--sakura-soft)', color: 'var(--sakura-deep)' }}
+            >
+              <User size={18} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.displayName}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              id="sidebar-login-btn"
+              className="btn btn-soft btn-sm w-full"
+              onClick={() => { setSidebarOpen(false); openAuth('login'); }}
+            >
+              <LogIn size={15} /> Sign In / Account
+            </button>
+          )}
+        </div>
       </aside>
 
       <div className="main-wrap">
@@ -191,6 +215,17 @@ export default function Layout({ children }) {
             <span className="stat-pill xp" title="Total XP earned">
               <Star size={14} /> {state.xp} XP
             </span>
+            <button
+              type="button"
+              id="topbar-auth-btn"
+              className={session ? 'stat-pill' : 'btn btn-soft btn-sm'}
+              style={session ? { background: 'var(--sakura-soft)', color: 'var(--sakura-deep)', cursor: 'pointer', border: '1px solid var(--sakura-mid)' } : { minHeight: 36, padding: '5px 10px', fontSize: '0.8rem' }}
+              onClick={() => (session ? navigate('settings') : openAuth('login'))}
+              aria-label={session ? `Account: ${session.displayName}` : 'Sign in or create account'}
+              title={session ? `Signed in as ${session.displayName}` : 'Sign in or create local profile'}
+            >
+              {session ? <><User size={14} /><span className="auth-btn-label">{session.displayName.slice(0, 10)}</span></> : <><LogIn size={14} /><span className="auth-btn-label">Sign In</span></>}
+            </button>
             <button
               type="button"
               className="icon-btn"

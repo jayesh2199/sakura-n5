@@ -163,21 +163,32 @@ export function migrateAndSanitizeState(raw) {
   return merged;
 }
 
-export function loadState() {
+export function getStorageKeys(accountId = null) {
+  if (!accountId) {
+    return { primary: STORAGE_KEY, backup: STORAGE_BACKUP_KEY, idbKey: 'primary' };
+  }
+  return {
+    primary: `sakura_n5_acc_state_${accountId}`,
+    backup: `sakura_n5_acc_backup_${accountId}`,
+    idbKey: `acc:${accountId}`,
+  };
+}
+
+export function loadState(accountId = null) {
+  const keys = getStorageKeys(accountId);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(keys.primary);
     if (raw) {
       return { state: migrateAndSanitizeState(JSON.parse(raw)), source: 'localStorage', recovered: false };
     }
-    // Try secondary local backup before returning empty defaults
-    const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+    const backup = localStorage.getItem(keys.backup);
     if (backup) {
       return { state: migrateAndSanitizeState(JSON.parse(backup)), source: 'backup', recovered: true };
     }
     return { state: createInitialState(), source: 'fresh', recovered: false };
   } catch {
     try {
-      const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+      const backup = localStorage.getItem(keys.backup);
       if (backup) {
         return { state: migrateAndSanitizeState(JSON.parse(backup)), source: 'backup', recovered: true };
       }
@@ -190,17 +201,18 @@ export function loadState() {
 
 // Atomic-style verified save: writes primary, verifies readability, then updates backup mirror.
 // Returns { ok, error?, bytes } — NEVER fakes success!
-export function saveStateSafe(state) {
+export function saveStateSafe(state, accountId = null) {
+  const keys = getStorageKeys(accountId);
   try {
     const stamped = { ...state, version: SCHEMA_VERSION, lastSavedAt: new Date().toISOString() };
     const serialized = JSON.stringify(stamped);
-    localStorage.setItem(STORAGE_KEY, serialized);
-    const verify = localStorage.getItem(STORAGE_KEY);
+    localStorage.setItem(keys.primary, serialized);
+    const verify = localStorage.getItem(keys.primary);
     if (!verify || verify.length !== serialized.length) {
       return { ok: false, error: 'Browser storage verification failed after save.' };
     }
     try {
-      localStorage.setItem(STORAGE_BACKUP_KEY, serialized);
+      localStorage.setItem(keys.backup, serialized);
     } catch {
       // Backup mirror is best-effort if quota is tight; primary succeeded
     }
@@ -216,10 +228,11 @@ export function saveStateSafe(state) {
   }
 }
 
-export function clearAllState() {
+export function clearAllState(accountId = null) {
+  const keys = getStorageKeys(accountId);
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(STORAGE_BACKUP_KEY);
+    localStorage.removeItem(keys.primary);
+    localStorage.removeItem(keys.backup);
   } catch {
     // Ignore
   }

@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import Layout from './components/Layout';
 import OnboardingModal from './components/OnboardingModal';
+import AuthModal from './components/AuthModal';
 import HomePage from './pages/HomePage';
 
 // Route-level code splitting for faster mobile initial load
@@ -110,6 +111,7 @@ export default function App() {
         <AppRouter />
       </Layout>
       <OnboardingModal />
+      <AuthModal />
     </AppProvider>
   );
 }

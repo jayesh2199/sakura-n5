@@ -1,4 +1,6 @@
-const CACHE_NAME = 'sakura-n5-v3';
+// Service Worker v4 — Network-first for HTML/navigations (prevents stale deploys!),
+// cache-first with background refresh for static images/fonts/assets.
+const CACHE_NAME = 'sakura-n5-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -31,6 +33,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for navigation/HTML so fresh deployments appear immediately on reload
+  const isNav = event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  if (isNav) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets (images, PDFs, CSS/JS chunks)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
@@ -41,7 +61,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match('./index.html'));
+        .catch(() => cached);
       return cached || fetchPromise;
     })
   );

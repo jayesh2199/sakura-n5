@@ -1569,6 +1569,7 @@ p {
 @media (max-width: 520px) {
   .grid-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat-pill.xp { display: none; }
+  .auth-btn-label { display: none; }
   .kana-chart-grid { gap: 6px; }
   .kana-tile { padding: 10px 4px; min-height: 70px; }
 }

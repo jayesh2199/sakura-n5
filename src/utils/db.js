@@ -41,33 +41,33 @@ function openDb() {
   return dbPromise;
 }
 
-export async function idbSaveState(state) {
+export async function idbSaveState(state, scopeKey = 'primary') {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_STATE, 'readwrite');
     const store = tx.objectStore(STORE_STATE);
-    store.put({ key: 'primary', state, updatedAt: Date.now() });
+    store.put({ key: scopeKey, state, updatedAt: Date.now() });
     tx.oncomplete = () => resolve({ ok: true });
     tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
     tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
   });
 }
 
-export async function idbLoadState() {
+export async function idbLoadState(scopeKey = 'primary') {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_STATE, 'readonly');
-    const req = tx.objectStore(STORE_STATE).get('primary');
+    const req = tx.objectStore(STORE_STATE).get(scopeKey);
     req.onsuccess = () => resolve(req.result?.state || null);
     req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
   });
 }
 
-export async function idbClearState() {
+export async function idbClearState(scopeKey = 'primary') {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_STATE, 'readwrite');
-    tx.objectStore(STORE_STATE).delete('primary');
+    tx.objectStore(STORE_STATE).delete(scopeKey);
     tx.oncomplete = () => resolve({ ok: true });
     tx.onerror = () => reject(tx.error || new Error('IndexedDB clear failed'));
   });

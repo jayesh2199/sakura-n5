@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Sun, Moon, BookOpenCheck, Volume2, RotateCcw, AlertTriangle, Download, Upload, ShieldCheck, Sparkles } from 'lucide-react';
+import { Sun, Moon, BookOpenCheck, Volume2, RotateCcw, AlertTriangle, Download, Upload, ShieldCheck, Sparkles, User, LogIn, LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getJapaneseVoices, speakJapanese } from '../utils/audio';
 import { exportProgressJson, parseImportedProgress } from '../utils/storage';
@@ -13,9 +13,18 @@ const LEARNING_MODES = [
 ];
 
 export default function SettingsPage() {
-  const { state, saveStatus, updateSettings, importState, resetProgress, showToast } = useApp();
+  const {
+    state, session, openAuth, signOut, editDisplayName, changePassword, removeAccount,
+    replayOnboarding, saveStatus, updateSettings, importState, resetProgress, showToast,
+  } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
   const [importMsg, setImportMsg] = useState('');
+  const [newName, setNewName] = useState(session?.displayName || '');
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [delPw, setDelPw] = useState('');
+  const [showDelete, setShowDelete] = useState(false);
+  const [accMsg, setAccMsg] = useState('');
   const fileRef = useRef(null);
   const jaVoices = getJapaneseVoices();
 
@@ -51,13 +60,33 @@ export default function SettingsPage() {
     }
   };
 
+  const handleNameSave = (e) => {
+    e.preventDefault();
+    const res = editDisplayName(newName);
+    setAccMsg(res.ok ? 'Display name updated!' : res.error);
+  };
+
+  const handlePwSave = async (e) => {
+    e.preventDefault();
+    const res = await changePassword(curPw, newPw);
+    setAccMsg(res.ok ? 'Password changed securely!' : res.error);
+    if (res.ok) { setCurPw(''); setNewPw(''); }
+  };
+
+  const handleDeleteAcc = async (e) => {
+    e.preventDefault();
+    const res = await removeAccount(delPw);
+    if (!res.ok) setAccMsg(res.error);
+    else { setDelPw(''); setShowDelete(false); setAccMsg(''); }
+  };
+
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Settings & Backup <span className="jp-sub">せってい</span></h1>
+          <h1 className="page-title">Settings &amp; Account <span className="jp-sub">せってい</span></h1>
           <p className="page-subtitle">
-            Customize themes, reading support, audio speed, learning mode, and manage your persistent backups.
+            Manage your local profile, themes, reading support, audio speed, learning mode, and progress backups.
           </p>
         </div>
         <span className={`chip ${saveStatus === 'error' ? 'chip-sakura' : 'chip-matcha'}`} style={{ padding: '7px 12px' }}>
@@ -65,9 +94,73 @@ export default function SettingsPage() {
         </span>
       </div>
 
+      {/* Account & Profile Card */}
+      <div className="card card-soft-sakura mb-4">
+        <div className="flex items-center justify-between gap-2 mb-2" style={{ flexWrap: 'wrap' }}>
+          <h2 className="card-title"><User size={18} color="var(--sakura-deep)" /> Local Account &amp; Profile</h2>
+          <span className="chip chip-neutral">{session ? 'Signed In' : 'Guest Mode'}</span>
+        </div>
+
+        {!session ? (
+          <div>
+            <p className="text-sm text-soft mb-3">
+              You are studying as a <strong>Guest</strong>. Create a free local account to give each friend or family member on this device their own separate progress, streak, bookmarks, and mistakes — protected with salted <strong>PBKDF2-SHA256</strong> password hashing.
+            </p>
+            <div className="btn-group">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => openAuth('login')}>
+                <LogIn size={14} /> Sign In
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => openAuth('signup')}>
+                Create Account
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2" style={{ flexWrap: 'wrap' }}>
+              <div>
+                <div className="font-bold" style={{ fontSize: '1.1rem' }}>{session.displayName}</div>
+                <div className="text-xs text-muted">Username: {session.username} · Stored privately on this device</div>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={signOut}>
+                <LogOut size={14} /> Sign Out
+              </button>
+            </div>
+
+            <form onSubmit={handleNameSave} className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+              <input className="input" style={{ maxWidth: 260 }} placeholder="New display name" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <button type="submit" className="btn btn-soft btn-sm">Update Name</button>
+            </form>
+
+            <details style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
+              <summary style={{ fontWeight: 800, fontSize: '0.86rem', cursor: 'pointer' }}>Change Password</summary>
+              <form onSubmit={handlePwSave} className="flex gap-2 mt-2" style={{ flexWrap: 'wrap' }}>
+                <input className="input" style={{ maxWidth: 200 }} type="password" placeholder="Current password" value={curPw} onChange={(e) => setCurPw(e.target.value)} required />
+                <input className="input" style={{ maxWidth: 200 }} type="password" placeholder="New password (6+ chars)" value={newPw} onChange={(e) => setNewPw(e.target.value)} required />
+                <button type="submit" className="btn btn-primary btn-sm">Save Password</button>
+              </form>
+            </details>
+
+            {!showDelete ? (
+              <button type="button" className="btn btn-secondary btn-sm" style={{ width: 'fit-content', color: 'var(--danger)' }} onClick={() => setShowDelete(true)}>
+                Delete This Account…
+              </button>
+            ) : (
+              <form onSubmit={handleDeleteAcc} className="flex gap-2" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                <input className="input" style={{ maxWidth: 220 }} type="password" placeholder="Confirm password to delete" value={delPw} onChange={(e) => setDelPw(e.target.value)} required />
+                <button type="submit" className="btn btn-danger btn-sm">Confirm Delete</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowDelete(false)}>Cancel</button>
+              </form>
+            )}
+
+            {accMsg && <div className="text-xs font-bold">{accMsg}</div>}
+          </div>
+        )}
+      </div>
+
       {/* Backup & Persistence Notice */}
       <div className="card card-soft-matcha mb-4">
-        <h2 className="card-title mb-2"><ShieldCheck size={18} color="var(--matcha-deep)" /> Progress Backup & Sync</h2>
+        <h2 className="card-title mb-2"><ShieldCheck size={18} color="var(--matcha-deep)" /> Progress Backup &amp; Sync</h2>
         <p className="text-sm text-soft mb-3">
           Your progress is stored in <strong>dual browser storage</strong> (<code>localStorage</code> + <code>IndexedDB</code> mirror), so it survives page refreshes, closing the browser, and website redeployments. Note: clearing browser site data or switching phones requires exporting a JSON backup below.
         </p>
@@ -78,7 +171,7 @@ export default function SettingsPage() {
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileRef.current?.click()}>
             <Upload size={14} /> Import Backup
           </button>
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => importState({ ...state, onboardingCompleted: false })}>
+          <button type="button" className="btn btn-soft btn-sm" onClick={replayOnboarding}>
             <Sparkles size={14} /> Replay Beginner Guide
           </button>
           <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={handleImportFile} />

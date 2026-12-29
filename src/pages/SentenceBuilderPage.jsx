@@ -19,7 +19,7 @@ export default function SentenceBuilderPage() {
   ), [level]);
 
   const puzzle = list[idx % list.length] || SENTENCE_PUZZLES[0];
-  const shuffledTiles = useMemo(() => shuffleArray(puzzle.tiles), [puzzle.id]);
+  const shuffledTiles = useMemo(() => shuffleArray(puzzle.tiles), [puzzle]);
 
   const resetCurrent = () => {
     setPickedIds([]);

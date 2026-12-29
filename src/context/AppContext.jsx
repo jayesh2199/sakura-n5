@@ -9,16 +9,35 @@ import {
   getTodayStr,
 } from '../utils/storage';
 import { idbLoadState, idbSaveState, idbClearState } from '../utils/db';
+import {
+  getCurrentSession,
+  createAccount,
+  loginAccount,
+  logoutAccount,
+  updateAccountDisplayName,
+  changeAccountPassword,
+  deleteAccount as deleteAuthAccount,
+} from '../utils/auth';
+import { getStorageKeys, createInitialState } from '../utils/storage';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const initialLoad = useRef(loadState());
-  const [state, setState] = useState(() => initialLoad.current.state);
+  const [session, setSession] = useState(() => getCurrentSession());
+  const activeAccountId = session?.accountId || null;
+
+  const initialLoadRef = useRef(null);
+  if (initialLoadRef.current === null) {
+    initialLoadRef.current = loadState(activeAccountId);
+  }
+  const [state, setState] = useState(() => initialLoadRef.current.state);
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'saving' | 'error'
   const [saveError, setSaveError] = useState('');
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
   const hydratedRef = useRef(false);
   const skipFirstSaveRef = useRef(true);
+  const accountIdRef = useRef(activeAccountId);
 
   const [currentPage, setCurrentPage] = useState(() => {
     const hash = window.location.hash.replace('#', '');
@@ -35,16 +54,16 @@ export function AppProvider({ children }) {
     document.documentElement.setAttribute('data-reduce-motion', state.settings.reduceMotion ? 'true' : 'false');
   }, [state.settings.theme, state.settings.reduceMotion]);
 
-  // Dual-layer hydration check: if localStorage was empty/fresh, restore from IndexedDB mirror if present!
+  // Dual-layer hydration check on mount for active account/guest
   useEffect(() => {
     let active = true;
+    const keys = getStorageKeys(activeAccountId);
     (async () => {
-      if (initialLoad.current.source === 'fresh' || initialLoad.current.recovered) {
+      if (initialLoadRef.current.source === 'fresh' || initialLoadRef.current.recovered) {
         try {
-          const fromIdb = await idbLoadState();
+          const fromIdb = await idbLoadState(keys.idbKey);
           if (active && fromIdb && (fromIdb.xp > 0 || (fromIdb.grammarCompleted?.length || 0) > 0 || (fromIdb.vocabKnown?.length || 0) > 0 || fromIdb.onboardingCompleted)) {
             setState(migrateAndSanitizeState(fromIdb));
-            setSaveStatus('saved');
           }
         } catch {
           // IndexedDB unavailable; stay with localStorage state
@@ -53,28 +72,34 @@ export function AppProvider({ children }) {
       if (active) hydratedRef.current = true;
     })();
     return () => { active = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Verified dual-layer persistence (NEVER overwrites with empty defaults before hydration completes)
+  // Verified dual-layer persistence scoped strictly to the active account (or guest)
   useEffect(() => {
     if (skipFirstSaveRef.current) {
       skipFirstSaveRef.current = false;
       return;
     }
-    if (!hydratedRef.current && initialLoad.current.source === 'fresh') return;
+    if (!hydratedRef.current && initialLoadRef.current.source === 'fresh') return;
+    // Prevent writing previous account's state into newly switched account key
+    if (accountIdRef.current !== activeAccountId) return;
 
-    setSaveStatus('saving');
-    const result = saveStateSafe(state);
+    const keys = getStorageKeys(activeAccountId);
+    const result = saveStateSafe(state, activeAccountId);
     if (!result.ok) {
-      setSaveStatus('error');
-      setSaveError(result.error || 'Could not save learning progress.');
+      queueMicrotask(() => {
+        setSaveStatus('error');
+        setSaveError(result.error || 'Could not save learning progress.');
+      });
     } else {
-      setSaveStatus('saved');
-      setSaveError('');
-      // Async durable IndexedDB mirror (does not block UI)
-      idbSaveState(state).catch(() => {});
+      queueMicrotask(() => {
+        setSaveStatus('saved');
+        setSaveError('');
+      });
+      idbSaveState(state, keys.idbKey).catch(() => {});
     }
-  }, [state]);
+  }, [state, activeAccountId]);
 
   // Online / Offline listeners
   useEffect(() => {
@@ -117,6 +142,93 @@ export function AppProvider({ children }) {
     }, 3000);
   }, []);
 
+  const openAuth = useCallback((mode = 'login') => {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  }, []);
+
+  const switchToAccountState = useCallback(async (newSession, seedState = null) => {
+    const nextAccId = newSession?.accountId || null;
+    accountIdRef.current = nextAccId;
+    setSession(newSession);
+
+    if (seedState) {
+      const clean = migrateAndSanitizeState({ ...seedState, onboardingCompleted: true });
+      saveStateSafe(clean, nextAccId);
+      idbSaveState(clean, getStorageKeys(nextAccId).idbKey).catch(() => {});
+      setState(clean);
+      return;
+    }
+
+    const loaded = loadState(nextAccId);
+    if (loaded.source === 'fresh') {
+      try {
+        const fromIdb = await idbLoadState(getStorageKeys(nextAccId).idbKey);
+        if (fromIdb) {
+          setState(migrateAndSanitizeState(fromIdb));
+          return;
+        }
+      } catch {
+        // Fallback to fresh local state
+      }
+      setState(createInitialState());
+      return;
+    }
+    setState(loaded.state);
+  }, []);
+
+  const signUp = useCallback(async ({ displayName, username, password, carryGuestProgress = false }) => {
+    const guestSnapshot = !activeAccountId && carryGuestProgress ? { ...state } : null;
+    const res = await createAccount({ displayName, username, password });
+    if (!res.ok) return res;
+    await switchToAccountState(res.session, guestSnapshot);
+    showToast(`Welcome, ${res.session.displayName}! Account created.`);
+    return res;
+  }, [activeAccountId, state, switchToAccountState, showToast]);
+
+  const signIn = useCallback(async ({ username, password }) => {
+    const res = await loginAccount({ username, password });
+    if (!res.ok) return res;
+    await switchToAccountState(res.session);
+    showToast(`Welcome back, ${res.session.displayName}!`);
+    return res;
+  }, [switchToAccountState, showToast]);
+
+  const signOut = useCallback(async () => {
+    logoutAccount();
+    await switchToAccountState(null);
+    showToast('Signed out. Switched back to Guest mode.');
+  }, [switchToAccountState, showToast]);
+
+  const editDisplayName = useCallback((newName) => {
+    if (!activeAccountId) return { ok: false, error: 'Not signed in.' };
+    const res = updateAccountDisplayName(activeAccountId, newName);
+    if (res.ok) {
+      setSession((prev) => (prev ? { ...prev, displayName: res.displayName } : prev));
+      showToast('Display name updated!');
+    }
+    return res;
+  }, [activeAccountId, showToast]);
+
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    if (!activeAccountId) return { ok: false, error: 'Not signed in.' };
+    const res = await changeAccountPassword(activeAccountId, currentPassword, newPassword);
+    if (res.ok) showToast('Password updated securely!');
+    return res;
+  }, [activeAccountId, showToast]);
+
+  const removeAccount = useCallback(async (password) => {
+    if (!activeAccountId) return { ok: false, error: 'Not signed in.' };
+    const targetId = activeAccountId;
+    const res = await deleteAuthAccount(targetId, password);
+    if (!res.ok) return res;
+    clearAllState(targetId);
+    idbClearState(getStorageKeys(targetId).idbKey).catch(() => {});
+    await switchToAccountState(null);
+    showToast('Account & its local data deleted.');
+    return res;
+  }, [activeAccountId, switchToAccountState, showToast]);
+
   const navigate = useCallback((page, params = {}) => {
     setCurrentPage(page);
     setPageParams(params);
@@ -149,6 +261,11 @@ export function AppProvider({ children }) {
   const skipOnboarding = useCallback(() => {
     setState((prev) => ({ ...prev, onboardingCompleted: true }));
   }, []);
+
+  const replayOnboarding = useCallback(() => {
+    setState((prev) => ({ ...prev, onboardingCompleted: false }));
+    showToast('Beginner guide reopened!');
+  }, [showToast]);
 
   const awardXp = useCallback((amount, reason) => {
     if (!amount || amount <= 0) return;
@@ -383,13 +500,13 @@ export function AppProvider({ children }) {
   }, [showToast]);
 
   const resetProgress = useCallback(() => {
-    const fresh = clearAllState();
-    idbClearState().catch(() => {});
+    const fresh = clearAllState(activeAccountId);
+    idbClearState(getStorageKeys(activeAccountId).idbKey).catch(() => {});
     setState(fresh);
     setSaveStatus('saved');
     setSaveError('');
-    showToast('All learning progress has been reset.');
-  }, [showToast]);
+    showToast('All learning progress for this profile has been reset.');
+  }, [activeAccountId, showToast]);
 
   const mode = state.settings.learningMode;
   const effectiveRomaji = mode === 'immersion' ? false : state.settings.showRomaji;
@@ -400,6 +517,19 @@ export function AppProvider({ children }) {
     <AppContext.Provider
       value={{
         state,
+        session,
+        activeAccountId,
+        authOpen,
+        setAuthOpen,
+        authMode,
+        setAuthMode,
+        openAuth,
+        signIn,
+        signUp,
+        signOut,
+        editDisplayName,
+        changePassword,
+        removeAccount,
         saveStatus,
         saveError,
         currentPage,
@@ -412,6 +542,7 @@ export function AppProvider({ children }) {
         updateSettings,
         completeOnboarding,
         skipOnboarding,
+        replayOnboarding,
         awardXp,
         recordMistake,
         markMistakeResolved,

@@ -49,11 +49,12 @@ export default function GrammarPage() {
           </div>
 
           <h1 style={{ fontSize: '1.65rem' }}>{activeLesson.title}</h1>
-          {activeLesson.objective && (
-            <div className="text-sm font-bold mt-2" style={{ color: 'var(--sakura-deep)' }}>
-              What you will learn: <span style={{ color: 'var(--text-soft)', fontWeight: 600 }}>{activeLesson.objective}</span>
-            </div>
-          )}
+          <div className="text-sm font-bold mt-2" style={{ color: 'var(--sakura-deep)' }}>
+            What you will learn:{' '}
+            <span style={{ color: 'var(--text-soft)', fontWeight: 600 }}>
+              {activeLesson.objective || activeLesson.keyTakeaway}
+            </span>
+          </div>
           <p className="text-soft mt-2">{activeLesson.summary}</p>
 
           <div style={{ marginTop: 14, padding: '12px 16px', borderRadius: 14, background: 'var(--sakura-soft)', border: '1px solid var(--sakura-mid)' }}>
