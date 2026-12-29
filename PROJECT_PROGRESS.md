@@ -1,42 +1,29 @@
 # SakuraN5 — Project Progress Log
 
-**Current Stage:** QA Verification & Live Browser Testing  
-**Last Updated:** 2026-12-26
+**Current Stage:** v2 Ultimate Beginner Learning Ecosystem (Deployed & Verified)  
+**Last Updated:** 2026-12-29
 
-## Completed Features
+## Completed in v2 Transformation
 
-- [x] Vite + React project scaffolding with Vanilla CSS design system
-- [x] Original mascot illustrations (`mochi.jpg`, `yuki.jpg`, `sakura.jpg`, `sensei.jpg`) & hero desk banner (`hero-desk.jpg`)
-- [x] Light, Dark, and Comfortable Reading (Washi Sepia) themes persisted in `localStorage`
-- [x] PWA `manifest.json` and offline caching Service Worker (`public/sw.js`)
-- [x] Responsive desktop sidebar, glass topbar, mobile drawer, and bottom tab navigation
-- [x] Global quick-search modal and full Dictionary page with history & bookmarks
-- [x] Persistent `localStorage` state store with SM-2 inspired spaced repetition, streaks, XP, and weakness tracker
-- [x] Hiragana Master Course (46 basic, 25 dakuten, 33 yōon, rules, drawing canvas, 6 practice modes)
-- [x] Katakana Master Course (46 basic, 25 dakuten, 36 yōon/loanword combos, rules, confused pairs, canvas, quizzes)
-- [x] Curated JLPT N5 Vocabulary Database (186 entries, 20 categories, filters, typing drill, quizzes)
-- [x] Curated JLPT N5 Kanji Centre (92 entries, 10 categories, radicals, mnemonics, similar kanji, canvas, quizzes)
-- [x] Complete Beginner Grammar Course (27 lessons, 15 particles, 135 examples, Hinglish tips, mini quizzes)
-- [x] Interactive Sentence Builder (18 multi-order puzzles with color-coded tiles & hints)
-- [x] Graded Reading Practice (6 levels, tappable word popovers, toggles, comprehension quizzes)
-- [x] Listening Practice Centre (18 items, hidden transcript toggle, slow TTS playback, text fallback)
-- [x] Pronunciation & Speaking Centre (mora timing, pitch accent awareness, 10 shadowing phrases)
-- [x] Writing Studio & 10 Everyday Beginner Conversations
-- [x] 3D Flip Flashcards with SM-2 scheduling across 9 decks
-- [x] JLPT N5 Exam Centre (official structure reference + 3-section timed practice mock)
-- [x] Personal Progress Dashboard (real completion metrics, 7-day SVG chart, weakness detector, badges)
-- [x] Settings & 5 Learning Modes with safe two-step progress reset
-- [x] Automated data integrity audit & production build check
+- [x] Safe git checkpoint branch `backup-v1` at `e08c0a1`
+- [x] Verified *Minna no Nihongo I* (1998 1st Ed.) PDF TOC (Lessons 1–25) for independent high-level topic alignment
+- [x] Dual-layer persistence: `localStorage` + `IndexedDB` mirror (`src/utils/db.js`, `src/utils/storage.js` Schema v2)
+- [x] Safe non-destructive `v1 → v2` migration, backup recovery, quota-error banner, and **JSON Export/Import**
+- [x] Expanded original content: **226 vocab**, **102 kanji**, **37 grammar lessons (185 examples)**, **6 dictation drills**
+- [x] **10-stage Curriculum Map** (`CurriculumMapPage.jsx`) with level badges & honest textbook source status
+- [x] **5 generated Unicode PDFs** + **3 generated PPTX slide decks** in `public/resources/` (`scripts/generate_resources.py`)
+- [x] **Resource Library** with search/filters, inline PDF/note preview, download & private **IndexedDB upload system**
+- [x] **5-step skippable Beginner Onboarding** (`OnboardingModal.jsx`)
+- [x] **Daily Practice** (`DailyPracticePage.jsx`) & auto-captured **Mistake Review** (`MistakeReviewPage.jsx`)
+- [x] Beginner-first grouped navigation (`HOME / LEARN / PRACTICE / TEST / MY LEARNING`) + simplified **HomePage**
+- [x] Collapsible grammar explanations & Next Lesson navigation
+- [x] Image optimization: `2.5 MB → 198 KB` (`-92%`) + `React.lazy` route-level code splitting
+- [x] Security scan (`0` npm vulns, `0` unsafe DOM sinks) & Persistence unit tests (`ALL PASSED`)
+- [x] Production build & GitHub Pages redeploy
 
-## Remaining / Future Enhancement Ideas
+## Future Optional Enhancements
 
-- [ ] Expand curated vocabulary database toward 500–800 entries over future study releases
-- [ ] Add animated SVG stroke-path rendering (currently provides textual stroke order sequence + interactive tracing canvas)
-- [ ] Add optional native-speaker recorded audio files alongside browser `ja-JP` Web Speech synthesis
-- [ ] Add additional full-length JLPT N5 mock exam sets (Set B, Set C)
-- [ ] Add automated Vite route/chunk code-splitting to keep main JS bundle under 500 KB
-
-## Known Blockers
-
-- None for core offline self-study functionality.
-- Browser Web Speech API voice availability varies by user OS/browser; honest text-based alternatives are displayed when unavailable.
+- [ ] Map **Genki** high-level topics once edition & TOC photos are provided
+- [ ] Optional cloud database backend for automatic cross-device sync
+- [ ] Expand vocabulary database toward 500–800 entries
+- [ ] Add animated SVG stroke-order playback alongside existing tracing canvas

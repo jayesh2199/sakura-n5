@@ -1,10 +1,10 @@
-# SakuraN5 — Content Coverage Audit
+# SakuraN5 — Content Coverage Audit (v2 Ecosystem)
 
-> **Disclaimer:** The JLPT does not publish an official exhaustive vocabulary, kanji, or grammar list for N5. Counts below represent the verified, duplicate-free curated content currently shipped inside `src/data/`.
+> **Disclaimer:** The JLPT does not publish an official exhaustive vocabulary, kanji, or grammar list for N5. All counts below reflect verified, duplicate-free, originally authored SakuraN5 material.
 
-## Quantitative Coverage Summary
+## Verified Quantitative Coverage
 
-| Module | File | Count | Duplicates | Verification Status |
+| Module | File | Count | Duplicates | Status |
 | :--- | :--- | ---: | ---: | :--- |
 | Hiragana Basic | `src/data/hiragana.js` | 46 / 46 | 0 | Verified |
 | Hiragana Dakuten / Handakuten | `src/data/hiragana.js` | 25 / 25 | 0 | Verified |
@@ -12,22 +12,34 @@
 | Katakana Basic | `src/data/katakana.js` | 46 / 46 | 0 | Verified |
 | Katakana Dakuten / Handakuten | `src/data/katakana.js` | 25 / 25 | 0 | Verified |
 | Katakana Yōon & Loanword Combos | `src/data/katakana.js` | 36 | 0 | Verified |
-| Vocabulary (Curated N5) | `src/data/vocabulary.js` | 186 | 0 | Verified (20 categories) |
-| Kanji (Curated N5) | `src/data/kanji.js` | 92 | 0 | Verified (10 categories) |
-| Grammar Lessons | `src/data/grammar.js` | 27 | 0 | Verified (includes all 15 particles) |
-| Grammar Example Sentences | `src/data/grammar.js` | 135 | 0 | Verified (fixed `p-ya` typo & romaji) |
+| Vocabulary (Curated N5 + Beginner) | `src/data/vocabulary.js` | **226** | 0 | Verified (20 categories) |
+| Kanji (Curated N5 + Beginner) | `src/data/kanji.js` | **102** | 0 | Verified (10 categories) |
+| Grammar Lessons | `src/data/grammar.js` + `grammarExtra.js` | **37** | 0 | Verified (incl. all 15 particles) |
+| Grammar Example Sentences | `src/data/grammar.js` + `grammarExtra.js` | **185** | 0 | Verified |
 | Sentence Builder Puzzles | `src/data/sentenceBuilder.js` | 18 | 0 | Verified (multi-order accepted) |
-| Reading Passages (Levels 1–6) | `src/data/reading.js` | 6 | 0 | Verified (12 questions) |
+| Reading Passages (Levels 1–6) | `src/data/reading.js` | 6 | 0 | Verified (12 Qs) |
 | Listening Exercises | `src/data/listening.js` | 18 | 0 | Verified (6 categories) |
+| Listening Dictation Drills | `src/data/listening.js` | **6** | 0 | Verified |
 | Speaking / Shadowing Phrases | `src/data/pronunciation.js` | 10 | 0 | Verified (+4 guide sections) |
 | Everyday Dialogues | `src/data/writingConversations.js` | 10 | 0 | Verified |
 | Writing / Spelling Drills | `src/data/writingConversations.js` | 8 | 0 | Verified |
 | JLPT Mock Exam Questions | `src/data/exams.js` | 25 | 0 | Original items across 3 sections |
+| Curriculum Stages | `src/data/curriculumMap.js` | **10** | 0 | High-level MNN I (1998) aligned |
 
-## Areas Marked for Future Content Expansion
+## Generated Original Downloadable Resources (`public/resources/`)
 
-1. **Vocabulary expansion:** Currently 186 core curated words covering all 20 requested beginner categories. Expanding to 500–800 entries is planned for future curriculum packs.
-2. **Additional Kanji:** Currently 92 curated essential N5 kanji (roughly matching typical study lists of ~80–110 characters). Optional extra compounds can be added over time.
-3. **Additional Mock Sets:** Currently 1 full 3-section practice mock exam (25 items). Adding more mid-length reading passages and full 60+ question marathon sets would further increase exam stamina practice.
-4. **Native Audio Recordings:** Audio currently relies honestly on the browser's `ja-JP` Web Speech API TTS engine rather than bundled studio MP3s.
-5. **Stroke Order Animation:** Character modals provide verified stroke counts, written stroke-by-step sequence guides, and an interactive tracing canvas rather than animated stroke SVGs.
+| File | Format | Pages / Slides | Size | Unicode Font |
+| :--- | :---: | ---: | ---: | :--- |
+| `sakuran5-hiragana-katakana-guide.pdf` | PDF | 4 pages | 45 KB | IPAPGothic embedded |
+| `sakuran5-essential-particles-notes.pdf` | PDF | 4 pages | 50 KB | IPAPGothic embedded |
+| `sakuran5-n5-grammar-handbook.pdf` | PDF | 7 pages | 72 KB | IPAPGothic embedded |
+| `sakuran5-n5-vocabulary-sheet.pdf` | PDF | 7 pages | 107 KB | IPAPGothic embedded |
+| `sakuran5-n5-kanji-worksheet.pdf` | PDF | 5 pages | 76 KB | IPAPGothic embedded |
+| `sakuran5-beginner-deck-foundations.pptx` | PPTX | 5 slides | 34 KB | IPAPGothic styled |
+| `sakuran5-beginner-deck-particles.pptx` | PPTX | 7 slides | 38 KB | IPAPGothic styled |
+| `sakuran5-beginner-deck-verbs-teform.pptx` | PPTX | 4 slides | 33 KB | IPAPGothic styled |
+
+## Reference Source Transparency
+
+- **Minna no Nihongo I (1998 1st Edition — 3A Corporation):** Table of Contents (Lessons 1–25 + Summary/Appendices) verified from user-supplied PDF. Only high-level grammar/topic concepts were referenced to design independent SakuraN5 lessons. Zero text, dialogues, exercises, or wording copied.
+- **Genki Japanese Textbook:** Edition and Table of Contents have **NOT** been provided yet. No Genki chapter numbers have been invented.

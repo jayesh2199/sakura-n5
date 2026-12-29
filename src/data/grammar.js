@@ -1,5 +1,7 @@
 // Complete Beginner / JLPT N5 Grammar Curriculum
-// Foundations + 15 Essential Particles + Core Sentence Patterns
+// Foundations + 15 Essential Particles + Core Sentence Patterns + Beginner Supplementary
+
+import { EXTRA_GRAMMAR_LESSONS } from './grammarExtra.js';
 
 export const GRAMMAR_CATEGORIES = ['Foundations', 'Particles', 'Core Patterns', 'Verbs & Forms', 'Adjectives & Extras'];
 
@@ -536,4 +538,5 @@ export const GRAMMAR_LESSONS = [
     [{ q: 'What does バスより mean?', options: ['with the bus', 'than the bus', 'inside the bus', 'for the bus'], answer: 1, exp: 'より means "than" in comparisons.' }],
     'Compare with より & のほうが; connect smoothly with けど & そして!'
   ),
+  ...EXTRA_GRAMMAR_LESSONS,
 ];

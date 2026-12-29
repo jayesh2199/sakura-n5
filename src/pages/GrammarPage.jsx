@@ -18,6 +18,8 @@ export default function GrammarPage() {
   if (activeLesson) {
     const done = state.grammarCompleted.includes(activeLesson.id);
     const bookmarked = state.bookmarks.grammar.includes(activeLesson.id);
+    const curPos = GRAMMAR_LESSONS.findIndex((g) => g.id === activeLesson.id);
+    const nextLesson = GRAMMAR_LESSONS[(curPos + 1) % GRAMMAR_LESSONS.length];
     return (
       <div>
         <button type="button" className="btn btn-secondary btn-sm mb-3" onClick={() => { setActiveId(null); setShowQuiz(false); }}>
@@ -26,7 +28,12 @@ export default function GrammarPage() {
 
         <div className="card mb-4">
           <div className="flex items-center justify-between gap-2 mb-2" style={{ flexWrap: 'wrap' }}>
-            <span className="chip chip-lavender">{activeLesson.category}</span>
+            <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
+              <span className="chip chip-lavender">{activeLesson.category}</span>
+              <span className={`chip ${activeLesson.level === 'Beginner Supplementary' ? 'chip-blue' : 'chip-matcha'}`}>
+                {activeLesson.level || 'JLPT N5'}
+              </span>
+            </div>
             <div className="flex items-center gap-2">
               <button type="button" className={`icon-btn ${bookmarked ? 'active' : ''}`} onClick={() => toggleBookmark('grammar', activeLesson.id, activeLesson.title)} aria-label="Bookmark lesson">
                 <Bookmark size={16} fill={bookmarked ? 'currentColor' : 'none'} />
@@ -41,26 +48,26 @@ export default function GrammarPage() {
             </div>
           </div>
 
-          <h1 style={{ fontSize: '1.7rem' }}>{activeLesson.title}</h1>
+          <h1 style={{ fontSize: '1.65rem' }}>{activeLesson.title}</h1>
+          {activeLesson.objective && (
+            <div className="text-sm font-bold mt-2" style={{ color: 'var(--sakura-deep)' }}>
+              What you will learn: <span style={{ color: 'var(--text-soft)', fontWeight: 600 }}>{activeLesson.objective}</span>
+            </div>
+          )}
           <p className="text-soft mt-2">{activeLesson.summary}</p>
 
           <div style={{ marginTop: 14, padding: '12px 16px', borderRadius: 14, background: 'var(--sakura-soft)', border: '1px solid var(--sakura-mid)' }}>
             <div className="text-xs font-bold" style={{ color: 'var(--sakura-deep)' }}>SENTENCE FORMULA</div>
-            <div className="jp font-bold mt-1" style={{ fontSize: '1.08rem' }}>{activeLesson.formula}</div>
+            <div className="jp font-bold mt-1" style={{ fontSize: '1.05rem' }}>{activeLesson.formula}</div>
           </div>
 
-          <div className="grid-2 mt-4">
-            <div style={{ padding: 14, borderRadius: 14, background: 'var(--bg-subtle)' }}>
-              <div className="text-xs font-bold text-muted mb-1">WHEN TO USE IT</div>
-              <div className="text-sm">{activeLesson.whenToUse}</div>
+          <details style={{ marginTop: 14, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
+            <summary style={{ fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer' }}>More explanation &amp; Hinglish tip (tap to expand)</summary>
+            <div className="mt-2 text-sm text-soft">
+              <div><strong>When to use it:</strong> {activeLesson.whenToUse}</div>
+              {effectiveHinglish && <div className="mt-2"><strong>Hinglish tip:</strong> {activeLesson.hinglish}</div>}
             </div>
-            {effectiveHinglish && (
-              <div style={{ padding: 14, borderRadius: 14, background: 'var(--butter-soft)' }}>
-                <div className="text-xs font-bold" style={{ color: 'var(--butter-deep)' }}>SIMPLE HINGLISH TIP</div>
-                <div className="text-sm mt-1">{activeLesson.hinglish}</div>
-              </div>
-            )}
-          </div>
+          </details>
         </div>
 
         <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>Example Sentences ({activeLesson.examples.length})</h2>
@@ -68,7 +75,7 @@ export default function GrammarPage() {
           {activeLesson.examples.map((ex, i) => (
             <div key={i} className="card" style={{ padding: 16 }}>
               <div className="flex items-center justify-between gap-2">
-                <div className="jp font-bold" style={{ fontSize: '1.2rem' }}>{ex.jp}</div>
+                <div className="jp font-bold" style={{ fontSize: '1.18rem' }}>{ex.jp}</div>
                 <div className="flex gap-1">
                   <AudioButton text={ex.jp} compact />
                   <AudioButton text={ex.jp} slow compact />
@@ -84,19 +91,22 @@ export default function GrammarPage() {
           ))}
         </div>
 
-        <div className="grid-2 mb-4">
-          <div className="card card-soft-sakura">
-            <h3 className="card-title mb-2">Common Mistakes</h3>
-            <ul style={{ margin: 0, paddingLeft: 18 }} className="text-sm text-soft">
-              {activeLesson.mistakes.map((m, i) => <li key={i} style={{ marginBottom: 6 }}>{m}</li>)}
-            </ul>
+        <details className="card mb-4" style={{ cursor: 'pointer' }}>
+          <summary style={{ fontWeight: 800, fontSize: '0.98rem' }}>Common mistakes, comparison &amp; summary</summary>
+          <div className="grid-2 mt-3" style={{ cursor: 'default' }}>
+            <div style={{ padding: 14, borderRadius: 14, background: 'var(--sakura-soft)' }}>
+              <div className="font-bold text-sm mb-2">Common Mistakes</div>
+              <ul style={{ margin: 0, paddingLeft: 18 }} className="text-sm text-soft">
+                {activeLesson.mistakes.map((m, i) => <li key={i} style={{ marginBottom: 6 }}>{m}</li>)}
+              </ul>
+            </div>
+            <div style={{ padding: 14, borderRadius: 14, background: 'var(--baby-blue-soft)' }}>
+              <div className="font-bold text-sm mb-2">Comparison &amp; Summary</div>
+              <p className="text-sm text-soft mb-2">{activeLesson.comparison}</p>
+              <div className="notice notice-success"><span><strong>Remember:</strong> {activeLesson.keyTakeaway}</span></div>
+            </div>
           </div>
-          <div className="card card-soft-blue">
-            <h3 className="card-title mb-2">Comparison & Key Takeaway</h3>
-            <p className="text-sm text-soft mb-2">{activeLesson.comparison}</p>
-            <div className="notice notice-success"><span><strong>Remember:</strong> {activeLesson.keyTakeaway}</span></div>
-          </div>
-        </div>
+        </details>
 
         {showQuiz ? (
           <QuizEngine
@@ -116,6 +126,15 @@ export default function GrammarPage() {
             Ready to test what you just read? Pass the quick mini quiz to lock this pattern into memory!
           </MascotCallout>
         )}
+
+        <div className="flex items-center justify-between gap-2 mt-4" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setActiveId(null); setShowQuiz(false); }}>
+            Back to All Lessons
+          </button>
+          <button type="button" className="btn btn-matcha btn-sm" onClick={() => { setActiveId(nextLesson.id); setShowQuiz(false); window.scrollTo({ top: 0, behavior: 'instant' }); }}>
+            Next Lesson: {nextLesson.title.slice(0, 28)}…
+          </button>
+        </div>
       </div>
     );
   }

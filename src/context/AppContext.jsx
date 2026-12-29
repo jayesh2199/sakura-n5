@@ -1,16 +1,25 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   loadState,
-  saveState,
+  saveStateSafe,
   clearAllState,
   calculateNextReview,
   computeStreakUpdate,
+  migrateAndSanitizeState,
+  getTodayStr,
 } from '../utils/storage';
+import { idbLoadState, idbSaveState, idbClearState } from '../utils/db';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [state, setState] = useState(() => loadState());
+  const initialLoad = useRef(loadState());
+  const [state, setState] = useState(() => initialLoad.current.state);
+  const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'saving' | 'error'
+  const [saveError, setSaveError] = useState('');
+  const hydratedRef = useRef(false);
+  const skipFirstSaveRef = useRef(true);
+
   const [currentPage, setCurrentPage] = useState(() => {
     const hash = window.location.hash.replace('#', '');
     return hash || 'home';
@@ -26,9 +35,45 @@ export function AppProvider({ children }) {
     document.documentElement.setAttribute('data-reduce-motion', state.settings.reduceMotion ? 'true' : 'false');
   }, [state.settings.theme, state.settings.reduceMotion]);
 
-  // Persist state on change
+  // Dual-layer hydration check: if localStorage was empty/fresh, restore from IndexedDB mirror if present!
   useEffect(() => {
-    saveState(state);
+    let active = true;
+    (async () => {
+      if (initialLoad.current.source === 'fresh' || initialLoad.current.recovered) {
+        try {
+          const fromIdb = await idbLoadState();
+          if (active && fromIdb && (fromIdb.xp > 0 || (fromIdb.grammarCompleted?.length || 0) > 0 || (fromIdb.vocabKnown?.length || 0) > 0 || fromIdb.onboardingCompleted)) {
+            setState(migrateAndSanitizeState(fromIdb));
+            setSaveStatus('saved');
+          }
+        } catch {
+          // IndexedDB unavailable; stay with localStorage state
+        }
+      }
+      if (active) hydratedRef.current = true;
+    })();
+    return () => { active = false; };
+  }, []);
+
+  // Verified dual-layer persistence (NEVER overwrites with empty defaults before hydration completes)
+  useEffect(() => {
+    if (skipFirstSaveRef.current) {
+      skipFirstSaveRef.current = false;
+      return;
+    }
+    if (!hydratedRef.current && initialLoad.current.source === 'fresh') return;
+
+    setSaveStatus('saving');
+    const result = saveStateSafe(state);
+    if (!result.ok) {
+      setSaveStatus('error');
+      setSaveError(result.error || 'Could not save learning progress.');
+    } else {
+      setSaveStatus('saved');
+      setSaveError('');
+      // Async durable IndexedDB mirror (does not block UI)
+      idbSaveState(state).catch(() => {});
+    }
   }, [state]);
 
   // Online / Offline listeners
@@ -69,7 +114,7 @@ export function AppProvider({ children }) {
     setToasts((prev) => [...prev.slice(-2), { id, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2800);
+    }, 3000);
   }, []);
 
   const navigate = useCallback((page, params = {}) => {
@@ -91,7 +136,20 @@ export function AppProvider({ children }) {
     }));
   }, []);
 
-  // Record meaningful XP activity (never fake progress!)
+  const completeOnboarding = useCallback(({ experienceLevel, dailyGoalXp, recommendedPage }) => {
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      experienceLevel: experienceLevel || prev.experienceLevel,
+      settings: { ...prev.settings, dailyGoalXp: dailyGoalXp || prev.settings.dailyGoalXp },
+    }));
+    if (recommendedPage) navigate(recommendedPage);
+  }, [navigate]);
+
+  const skipOnboarding = useCallback(() => {
+    setState((prev) => ({ ...prev, onboardingCompleted: true }));
+  }, []);
+
   const awardXp = useCallback((amount, reason) => {
     if (!amount || amount <= 0) return;
     setState((prev) => ({
@@ -101,7 +159,46 @@ export function AppProvider({ children }) {
     if (reason) showToast(`+${amount} XP · ${reason}`);
   }, [showToast]);
 
-  // Record Kana practice attempt; mastery requires >= 3 attempts, >= 80% accuracy
+  const recordMistake = useCallback((entry) => {
+    setState((prev) => {
+      const list = [...(prev.mistakes || [])];
+      const existingIdx = list.findIndex((m) => m.id === entry.id);
+      if (existingIdx >= 0) {
+        list[existingIdx] = {
+          ...list[existingIdx],
+          count: (list[existingIdx].count || 1) + 1,
+          yourAnswer: entry.yourAnswer,
+          lastSeen: Date.now(),
+          resolved: false,
+        };
+      } else {
+        list.unshift({
+          ...entry,
+          count: 1,
+          lastSeen: Date.now(),
+          resolved: false,
+        });
+      }
+      return { ...prev, mistakes: list.slice(0, 150) };
+    });
+  }, []);
+
+  const markMistakeResolved = useCallback((id) => {
+    setState((prev) => ({
+      ...prev,
+      mistakes: (prev.mistakes || []).map((m) => (m.id === id ? { ...m, resolved: true } : m)),
+    }));
+    showToast('Marked as mastered — great comeback!');
+  }, [showToast]);
+
+  const clearResolvedMistakes = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      mistakes: (prev.mistakes || []).filter((m) => !m.resolved),
+    }));
+    showToast('Cleared mastered mistakes');
+  }, [showToast]);
+
   const recordKanaAttempt = useCallback((script, char, isCorrect) => {
     const key = script === 'katakana' ? 'katakanaStats' : 'hiraganaStats';
     setState((prev) => {
@@ -121,7 +218,6 @@ export function AppProvider({ children }) {
       } else if (weakTopics[wKey]) {
         weakTopics[wKey] = { ...weakTopics[wKey], attempts: weakTopics[wKey].attempts + 1 };
       }
-
       return { ...prev, [key]: map, weakTopics };
     });
   }, []);
@@ -141,7 +237,6 @@ export function AppProvider({ children }) {
   }, [state.bookmarks, showToast]);
 
   const toggleWordStatus = useCallback((kind, id, status) => {
-    // kind: 'vocab' | 'kanji', status: 'Known' | 'Difficult'
     const key = `${kind}${status}`;
     const otherKey = status === 'Known' ? `${kind}Difficult` : `${kind}Known`;
     setState((prev) => {
@@ -178,7 +273,21 @@ export function AppProvider({ children }) {
         ...computeStreakUpdate(prev, xp),
       };
     });
-    if (label) showToast(`Completed ${label} (+${xp} XP)`);
+    if (label) showToast(`Lesson completed: ${label} (+${xp} XP)`);
+  }, [showToast]);
+
+  const markDailyPracticeDone = useCallback(() => {
+    const today = getTodayStr();
+    setState((prev) => {
+      const dates = prev.dailyPracticeCompletedDates || [];
+      const nextDates = dates.includes(today) ? dates : [...dates, today];
+      return {
+        ...prev,
+        dailyPracticeCompletedDates: nextDates,
+        ...computeStreakUpdate(prev, 25),
+      };
+    });
+    showToast('Daily Practice complete! +25 XP');
   }, [showToast]);
 
   const recordQuizResult = useCallback(({ module, label, score, total, weakItems = [] }) => {
@@ -186,18 +295,39 @@ export function AppProvider({ children }) {
     const xp = Math.max(5, score * 4);
     setState((prev) => {
       const weakTopics = { ...(prev.weakTopics || {}) };
+      const nextMistakes = [...(prev.mistakes || [])];
       weakItems.forEach((w) => {
         const cur = weakTopics[w.key] || { label: w.label, module: w.module || module, errors: 0, attempts: 0 };
         weakTopics[w.key] = { ...cur, errors: cur.errors + 1, attempts: cur.attempts + 1 };
+
+        const mIdx = nextMistakes.findIndex((m) => m.id === w.key);
+        const mEntry = {
+          id: w.key,
+          module: w.module || module,
+          prompt: w.prompt || w.label,
+          yourAnswer: w.yourAnswer || 'Incorrect choice',
+          correctAnswer: w.correctAnswer || '',
+          explanation: w.exp || '',
+          count: 1,
+          lastSeen: Date.now(),
+          resolved: false,
+        };
+        if (mIdx >= 0) {
+          nextMistakes[mIdx] = { ...nextMistakes[mIdx], ...mEntry, count: (nextMistakes[mIdx].count || 1) + 1 };
+        } else {
+          nextMistakes.unshift(mEntry);
+        }
       });
+
       return {
         ...prev,
         ...computeStreakUpdate(prev, xp),
         weakTopics,
+        mistakes: nextMistakes.slice(0, 150),
         quizHistory: [
           { id: Date.now(), date: new Date().toISOString(), module, label, score, total, accuracy },
           ...(prev.quizHistory || []),
-        ].slice(0, 40),
+        ].slice(0, 60),
       };
     });
     showToast(`Quiz saved · ${score}/${total} (+${xp} XP)`);
@@ -211,9 +341,9 @@ export function AppProvider({ children }) {
       mockHistory: [
         { id: Date.now(), date: new Date().toISOString(), ...result },
         ...(prev.mockHistory || []),
-      ].slice(0, 20),
+      ].slice(0, 30),
     }));
-    showToast(`Mock test saved (+${xp} XP)`);
+    showToast(`Mock exam saved (+${xp} XP)`);
   }, [showToast]);
 
   const rateSrsCard = useCallback((cardId, type, rating) => {
@@ -228,7 +358,7 @@ export function AppProvider({ children }) {
         reviewHistory: [
           { date: new Date().toISOString(), cardId, type, rating },
           ...(prev.reviewHistory || []),
-        ].slice(0, 120),
+        ].slice(0, 200),
       };
     });
   }, []);
@@ -247,23 +377,20 @@ export function AppProvider({ children }) {
     showToast('Search history cleared');
   }, [showToast]);
 
-  const trackRecent = useCallback((entry) => {
-    setState((prev) => ({
-      ...prev,
-      recentlyViewed: [
-        { ...entry, timestamp: Date.now() },
-        ...(prev.recentlyViewed || []).filter((e) => !(e.type === entry.type && e.id === entry.id)),
-      ].slice(0, 10),
-    }));
-  }, []);
+  const importState = useCallback((newState) => {
+    setState(migrateAndSanitizeState(newState));
+    showToast('Progress imported & saved!');
+  }, [showToast]);
 
   const resetProgress = useCallback(() => {
     const fresh = clearAllState();
+    idbClearState().catch(() => {});
     setState(fresh);
+    setSaveStatus('saved');
+    setSaveError('');
     showToast('All learning progress has been reset.');
   }, [showToast]);
 
-  // Derived display helpers respecting learningMode
   const mode = state.settings.learningMode;
   const effectiveRomaji = mode === 'immersion' ? false : state.settings.showRomaji;
   const effectiveFurigana = state.settings.showFurigana;
@@ -273,6 +400,8 @@ export function AppProvider({ children }) {
     <AppContext.Provider
       value={{
         state,
+        saveStatus,
+        saveError,
         currentPage,
         pageParams,
         isOnline,
@@ -281,18 +410,24 @@ export function AppProvider({ children }) {
         navigate,
         showToast,
         updateSettings,
+        completeOnboarding,
+        skipOnboarding,
         awardXp,
+        recordMistake,
+        markMistakeResolved,
+        clearResolvedMistakes,
         recordKanaAttempt,
         toggleBookmark,
         toggleWordStatus,
         recordWeakness,
         markComplete,
+        markDailyPracticeDone,
         recordQuizResult,
         recordMockResult,
         rateSrsCard,
         addSearchHistory,
         clearSearchHistory,
-        trackRecent,
+        importState,
         resetProgress,
         effectiveRomaji,
         effectiveFurigana,

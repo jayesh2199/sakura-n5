@@ -56,7 +56,15 @@ export default function QuizEngine({
       .filter((a) => !a.correct)
       .map((a) => {
         const q = questions[a.qIndex];
-        return { key: q.weakKey || `${module}:${q.prompt.slice(0, 20)}`, label: q.weakLabel || q.prompt.slice(0, 32), module };
+        return {
+          key: q.weakKey || `${module}:${q.prompt.slice(0, 28)}`,
+          label: q.weakLabel || q.prompt.slice(0, 38),
+          module,
+          prompt: q.prompt,
+          yourAnswer: q.options[a.choice] || 'Skipped',
+          correctAnswer: q.options[q.answer] || '',
+          exp: q.exp || '',
+        };
       });
     recordQuizResult({ module, label: title, score, total: questions.length, weakItems });
     onComplete?.({ score, total: questions.length, answers: allAnswers });

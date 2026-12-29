@@ -3,32 +3,35 @@ import {
   Home, BookOpen, Languages, Sparkles, BookMarked, Layers, Blocks,
   FileText, Headphones, Mic, PenTool, WalletCards, GraduationCap,
   BarChart3, Search, Settings, Menu, X, Flame, Star, Sun, Moon,
-  BookOpenCheck, WifiOff,
+  BookOpenCheck, WifiOff, AlertTriangle, CalendarCheck, RotateCcw, Map, FolderDown,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import SearchModal from './SearchModal';
 
 export const NAV_GROUPS = [
   {
-    label: 'Start Here',
+    label: 'Home',
     items: [
       { id: 'home', label: 'Home', icon: Home },
+      { id: 'daily-practice', label: 'Daily Practice', icon: CalendarCheck },
+      { id: 'dashboard', label: 'Progress', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Learn',
+    items: [
       { id: 'hiragana', label: 'Hiragana', icon: Languages, jp: 'あ' },
       { id: 'katakana', label: 'Katakana', icon: Sparkles, jp: 'ア' },
-    ],
-  },
-  {
-    label: 'Core JLPT N5',
-    items: [
       { id: 'vocabulary', label: 'Vocabulary', icon: BookOpen },
-      { id: 'kanji', label: 'Kanji', icon: BookMarked, jp: '漢' },
       { id: 'grammar', label: 'Grammar', icon: Layers },
-      { id: 'sentence-builder', label: 'Sentence Builder', icon: Blocks },
+      { id: 'kanji', label: 'Kanji', icon: BookMarked, jp: '漢' },
     ],
   },
   {
-    label: 'Skills Practice',
+    label: 'Practice',
     items: [
+      { id: 'flashcards', label: 'Flashcards', icon: WalletCards },
+      { id: 'sentence-builder', label: 'Sentence Builder', icon: Blocks },
       { id: 'reading', label: 'Reading', icon: FileText },
       { id: 'listening', label: 'Listening', icon: Headphones },
       { id: 'speaking', label: 'Speaking', icon: Mic },
@@ -36,11 +39,17 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    label: 'Review & Exams',
+    label: 'Test',
     items: [
-      { id: 'flashcards', label: 'Flashcards', icon: WalletCards },
-      { id: 'exams', label: 'JLPT Exam Centre', icon: GraduationCap },
-      { id: 'dashboard', label: 'Progress Dashboard', icon: BarChart3 },
+      { id: 'exams', label: 'JLPT N5 Mock Exams', icon: GraduationCap },
+      { id: 'mistakes', label: 'Mistake Review', icon: RotateCcw },
+    ],
+  },
+  {
+    label: 'My Learning',
+    items: [
+      { id: 'curriculum', label: 'Curriculum Map', icon: Map },
+      { id: 'resources', label: 'Resource Library', icon: FolderDown },
       { id: 'dictionary', label: 'Dictionary', icon: Search },
       { id: 'settings', label: 'Settings', icon: Settings },
     ],
@@ -49,15 +58,17 @@ export const NAV_GROUPS = [
 
 const MOBILE_TABS = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'hiragana', label: 'Kana', icon: Languages },
-  { id: 'vocabulary', label: 'Vocab', icon: BookOpen },
-  { id: 'flashcards', label: 'Cards', icon: WalletCards },
+  { id: 'hiragana', label: 'Learn', icon: Languages },
+  { id: 'daily-practice', label: 'Daily', icon: CalendarCheck },
+  { id: 'resources', label: 'Library', icon: FolderDown },
   { id: 'dashboard', label: 'Progress', icon: BarChart3 },
 ];
 
 export default function Layout({ children }) {
-  const { state, currentPage, navigate, isOnline, updateSettings, setSearchOpen } = useApp();
+  const { state, saveStatus, saveError, currentPage, navigate, isOnline, updateSettings, setSearchOpen } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const openMistakes = (state.mistakes || []).filter((m) => !m.resolved).length;
 
   const cycleTheme = () => {
     const order = ['light', 'reading', 'dark'];
@@ -89,7 +100,7 @@ export default function Layout({ children }) {
             <div className="brand-title">
               SakuraN5 <span className="brand-jp">さくら</span>
             </div>
-            <div className="brand-sub">Gentle JLPT N5 Companion</div>
+            <div className="brand-sub">Beginner Japanese</div>
           </div>
           <button
             type="button"
@@ -120,7 +131,11 @@ export default function Layout({ children }) {
                     >
                       <Icon size={18} />
                       <span>{item.label}</span>
-                      {item.jp && <span className="nav-badge jp">{item.jp}</span>}
+                      {item.id === 'mistakes' && openMistakes > 0 ? (
+                        <span className="nav-badge" style={{ background: 'var(--sakura-soft)', color: 'var(--sakura-deep)' }}>{openMistakes}</span>
+                      ) : item.jp ? (
+                        <span className="nav-badge jp">{item.jp}</span>
+                      ) : null}
                     </button>
                   );
                 })}
@@ -148,7 +163,7 @@ export default function Layout({ children }) {
               aria-label="Open quick search"
             >
               <Search size={16} />
-              <span className="topbar-search-label">Search vocab, kanji, grammar...</span>
+              <span className="topbar-search-label">Search words, kanji, grammar...</span>
             </button>
           </div>
 
@@ -188,13 +203,22 @@ export default function Layout({ children }) {
           </div>
         </header>
 
+        {saveStatus === 'error' && (
+          <div className="notice notice-sakura" style={{ margin: '12px 16px 0', borderColor: 'var(--danger)', color: 'var(--danger)' }} role="alert">
+            <AlertTriangle size={18} />
+            <span><strong>Progress Not Saved:</strong> {saveError}</span>
+          </div>
+        )}
+
         <main className="page-content">{children}</main>
       </div>
 
       <nav className="bottom-nav" aria-label="Mobile quick navigation">
         {MOBILE_TABS.map((t) => {
           const Icon = t.icon;
-          const active = currentPage === t.id || (t.id === 'hiragana' && currentPage === 'katakana');
+          const active =
+            currentPage === t.id ||
+            (t.id === 'hiragana' && ['katakana', 'vocabulary', 'grammar', 'kanji'].includes(currentPage));
           return (
             <button
               key={t.id}

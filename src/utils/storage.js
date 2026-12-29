@@ -1,6 +1,9 @@
-// Persistent local-first storage, SM-2 spaced repetition, streaks & weakness tracker
+// Versioned, safe local-first persistence (Schema v2)
+// Mirrors to IndexedDB via db.js, validates imports, handles quotas, never wipes data on error.
 
-const STORAGE_KEY = 'sakura_n5_state_v1';
+export const STORAGE_KEY = 'sakura_n5_state_v1'; // Kept compatible with existing returning users!
+export const STORAGE_BACKUP_KEY = 'sakura_n5_state_backup_v2';
+export const SCHEMA_VERSION = 2;
 
 export function getTodayStr() {
   const d = new Date();
@@ -21,7 +24,9 @@ export const DEFAULT_SETTINGS = {
 
 export function createInitialState() {
   return {
-    version: 1,
+    version: SCHEMA_VERSION,
+    onboardingCompleted: false,
+    experienceLevel: 'absolute', // 'absolute' | 'hiragana' | 'kana' | 'basic'
     settings: { ...DEFAULT_SETTINGS },
     xp: 0,
     todayXp: 0,
@@ -29,32 +34,32 @@ export function createInitialState() {
     streak: 0,
     longestStreak: 0,
     totalSessions: 0,
-    dailyLog: {}, // { 'YYYY-MM-DD': { xp: number, activities: number } }
+    dailyLog: {}, // { 'YYYY-MM-DD': { xp, activities } }
+    dailyPracticeCompletedDates: [], // ['YYYY-MM-DD']
 
-    // Script mastery: only updated through real quiz/practice attempts!
-    // { [char]: { attempts, correct, wrong, mastered, lastAttempt } }
+    // Script mastery (strictly earned through practice attempts)
     hiraganaStats: {},
     katakanaStats: {},
 
     // Vocab & Kanji status
     vocabKnown: [],
     vocabDifficult: [],
-    vocabStats: {}, // { [id]: { attempts, correct, wrong } }
+    vocabStats: {},
 
     kanjiKnown: [],
     kanjiDifficult: [],
     kanjiStats: {},
 
-    // Lessons completed (only after completing lesson / quiz)
+    // Lessons completed
     grammarCompleted: [],
-    grammarQuizStats: {}, // { [id]: { attempts, correct, wrong } }
+    grammarQuizStats: {},
     readingCompleted: [],
     listeningCompleted: [],
     sentenceCompleted: [],
     writingCompleted: [],
     speakingPracticed: [],
 
-    // Bookmarks across modules
+    // Bookmarks & Saved Lessons
     bookmarks: {
       vocab: [],
       kanji: [],
@@ -62,66 +67,192 @@ export function createInitialState() {
       reading: [],
       questions: [],
     },
+    savedLessons: [], // [{ type, id, title, page }]
+
+    // Structured Mistake Review Log
+    // [{ id, module, prompt, yourAnswer, correctAnswer, explanation, count, lastSeen, resolved }]
+    mistakes: [],
 
     // Spaced Repetition (SM-2 inspired)
-    // { [cardId]: { interval, ease, reps, lapses, dueDate, lastRating, type } }
     srsCards: {},
-    reviewHistory: [], // [{ date, cardId, type, rating }]
+    reviewHistory: [],
 
     // Quiz & Mock exam history
-    quizHistory: [], // [{ id, date, module, label, score, total, accuracy, weakItems }]
-    mockHistory: [], // [{ id, date, title, sections, totalScore, maxScore, accuracy }]
+    quizHistory: [],
+    mockHistory: [],
 
-    // Search & Recents
+    // Search, recents & weakness tracker
     searchHistory: [],
-    recentlyViewed: [], // [{ type, id, label, page, timestamp }]
-    weakTopics: {}, // { [key]: { label, module, errors, attempts } }
+    recentlyViewed: [],
+    weakTopics: {},
     lastPage: 'home',
+    lastSavedAt: null,
   };
+}
+
+function asArray(v) {
+  return Array.isArray(v) ? v : [];
+}
+
+function asObject(v) {
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+}
+
+// Non-destructive v1 -> v2 schema migration + sanitization against corrupted JSON
+export function migrateAndSanitizeState(raw) {
+  const base = createInitialState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+
+  const merged = {
+    ...base,
+    ...raw,
+    version: SCHEMA_VERSION,
+    onboardingCompleted: typeof raw.onboardingCompleted === 'boolean'
+      ? raw.onboardingCompleted
+      : (raw.xp > 0 || asArray(raw.grammarCompleted).length > 0 || asArray(raw.vocabKnown).length > 0), // Don't nag returning v1 users!
+    experienceLevel: ['absolute', 'hiragana', 'kana', 'basic'].includes(raw.experienceLevel)
+      ? raw.experienceLevel
+      : 'absolute',
+    settings: { ...base.settings, ...asObject(raw.settings) },
+    bookmarks: {
+      vocab: asArray(raw.bookmarks?.vocab),
+      kanji: asArray(raw.bookmarks?.kanji),
+      grammar: asArray(raw.bookmarks?.grammar),
+      reading: asArray(raw.bookmarks?.reading),
+      questions: asArray(raw.bookmarks?.questions),
+    },
+    xp: Number.isFinite(raw.xp) && raw.xp >= 0 ? raw.xp : 0,
+    todayXp: Number.isFinite(raw.todayXp) && raw.todayXp >= 0 ? raw.todayXp : 0,
+    streak: Number.isFinite(raw.streak) && raw.streak >= 0 ? raw.streak : 0,
+    longestStreak: Number.isFinite(raw.longestStreak) && raw.longestStreak >= 0 ? raw.longestStreak : 0,
+    totalSessions: Number.isFinite(raw.totalSessions) && raw.totalSessions >= 0 ? raw.totalSessions : 0,
+    dailyLog: asObject(raw.dailyLog),
+    dailyPracticeCompletedDates: asArray(raw.dailyPracticeCompletedDates),
+    hiraganaStats: asObject(raw.hiraganaStats),
+    katakanaStats: asObject(raw.katakanaStats),
+    vocabKnown: [...new Set(asArray(raw.vocabKnown))],
+    vocabDifficult: [...new Set(asArray(raw.vocabDifficult))],
+    vocabStats: asObject(raw.vocabStats),
+    kanjiKnown: [...new Set(asArray(raw.kanjiKnown))],
+    kanjiDifficult: [...new Set(asArray(raw.kanjiDifficult))],
+    kanjiStats: asObject(raw.kanjiStats),
+    grammarCompleted: [...new Set(asArray(raw.grammarCompleted))],
+    grammarQuizStats: asObject(raw.grammarQuizStats),
+    readingCompleted: [...new Set(asArray(raw.readingCompleted))],
+    listeningCompleted: [...new Set(asArray(raw.listeningCompleted))],
+    sentenceCompleted: [...new Set(asArray(raw.sentenceCompleted))],
+    writingCompleted: [...new Set(asArray(raw.writingCompleted))],
+    speakingPracticed: [...new Set(asArray(raw.speakingPracticed))],
+    savedLessons: asArray(raw.savedLessons),
+    mistakes: asArray(raw.mistakes),
+    srsCards: asObject(raw.srsCards),
+    reviewHistory: asArray(raw.reviewHistory),
+    quizHistory: asArray(raw.quizHistory),
+    mockHistory: asArray(raw.mockHistory),
+    searchHistory: asArray(raw.searchHistory),
+    recentlyViewed: asArray(raw.recentlyViewed),
+    weakTopics: asObject(raw.weakTopics),
+    lastPage: typeof raw.lastPage === 'string' ? raw.lastPage : 'home',
+  };
+
+  // Roll over todayXp safely if date changed (never clears streak or past logs!)
+  const today = getTodayStr();
+  if (merged.lastStudyDate !== today) {
+    merged.todayXp = 0;
+  }
+  return merged;
 }
 
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
-    const parsed = JSON.parse(raw);
-    const base = createInitialState();
-    const merged = {
-      ...base,
-      ...parsed,
-      settings: { ...base.settings, ...(parsed.settings || {}) },
-      bookmarks: { ...base.bookmarks, ...(parsed.bookmarks || {}) },
-    };
-    // Reset todayXp if day rolled over
-    const today = getTodayStr();
-    if (merged.lastStudyDate !== today) {
-      merged.todayXp = 0;
+    if (raw) {
+      return { state: migrateAndSanitizeState(JSON.parse(raw)), source: 'localStorage', recovered: false };
     }
-    return merged;
+    // Try secondary local backup before returning empty defaults
+    const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+    if (backup) {
+      return { state: migrateAndSanitizeState(JSON.parse(backup)), source: 'backup', recovered: true };
+    }
+    return { state: createInitialState(), source: 'fresh', recovered: false };
   } catch {
-    return createInitialState();
+    try {
+      const backup = localStorage.getItem(STORAGE_BACKUP_KEY);
+      if (backup) {
+        return { state: migrateAndSanitizeState(JSON.parse(backup)), source: 'backup', recovered: true };
+      }
+    } catch {
+      // Ignore secondary parse failure
+    }
+    return { state: createInitialState(), source: 'corrupt-recovered', recovered: true };
   }
 }
 
-export function saveState(state) {
+// Atomic-style verified save: writes primary, verifies readability, then updates backup mirror.
+// Returns { ok, error?, bytes } — NEVER fakes success!
+export function saveStateSafe(state) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage quota exceeded or blocked
+    const stamped = { ...state, version: SCHEMA_VERSION, lastSavedAt: new Date().toISOString() };
+    const serialized = JSON.stringify(stamped);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    const verify = localStorage.getItem(STORAGE_KEY);
+    if (!verify || verify.length !== serialized.length) {
+      return { ok: false, error: 'Browser storage verification failed after save.' };
+    }
+    try {
+      localStorage.setItem(STORAGE_BACKUP_KEY, serialized);
+    } catch {
+      // Backup mirror is best-effort if quota is tight; primary succeeded
+    }
+    return { ok: true, bytes: serialized.length };
+  } catch (err) {
+    const quota = err?.name === 'QuotaExceededError' || err?.code === 22;
+    return {
+      ok: false,
+      error: quota
+        ? 'Browser storage is full. Export a backup in Settings and clear browser cache or unused uploads.'
+        : 'Could not save progress to browser storage. Check private-browsing or site storage permissions.',
+    };
   }
 }
 
 export function clearAllState() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_BACKUP_KEY);
   } catch {
     // Ignore
   }
   return createInitialState();
 }
 
+export function exportProgressJson(state) {
+  return JSON.stringify(
+    {
+      app: 'SakuraN5',
+      exportedAt: new Date().toISOString(),
+      schemaVersion: SCHEMA_VERSION,
+      data: state,
+    },
+    null,
+    2
+  );
+}
+
+export function parseImportedProgress(jsonText) {
+  try {
+    const parsed = JSON.parse(jsonText);
+    const payload = parsed?.app === 'SakuraN5' && parsed?.data ? parsed.data : parsed;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ok: false, error: 'Invalid backup format: expected a SakuraN5 JSON object.' };
+    }
+    return { ok: true, state: migrateAndSanitizeState(payload) };
+  } catch {
+    return { ok: false, error: 'Could not read JSON file. Please pick a valid SakuraN5 backup file.' };
+  }
+}
+
 // SM-2 Inspired Spaced Repetition Scheduler
-// rating: 'again' | 'difficult' | 'good' | 'easy'
 export function calculateNextReview(existing, rating) {
   const now = Date.now();
   const DAY = 24 * 60 * 60 * 1000;
@@ -134,7 +265,7 @@ export function calculateNextReview(existing, rating) {
   if (rating === 'again') {
     reps = 0;
     lapses += 1;
-    interval = 0; // Due again in 10 minutes
+    interval = 0;
     ease = Math.max(1.3, ease - 0.2);
     return {
       interval,
@@ -186,11 +317,8 @@ export function computeStreakUpdate(state, xpGain) {
   let totalSessions = state.totalSessions || 0;
 
   if (state.lastStudyDate !== today) {
-    if (state.lastStudyDate === yStr) {
-      streak += 1;
-    } else {
-      streak = 1;
-    }
+    if (state.lastStudyDate === yStr) streak += 1;
+    else streak = 1;
     totalSessions += 1;
   }
 

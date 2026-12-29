@@ -243,4 +243,52 @@ export const VOCABULARY = [
   V('v184', 'ゆっくり', 'ゆっくり', 'yukkuri', 'slowly', 'dheere', 'Common Phrases', 'Adverb', 1, 'ゆっくり話してください。', 'Please speak slowly.', ['もう一度'], 'Remember the small っ pause.'),
   V('v185', 'いってきます', 'いってきます', 'itte kimasu', 'I am heading out (leaving home)', 'main ja raha/rahi hoon', 'Common Phrases', 'Expression', 1, 'じゃ、いってきます！', 'Alright, I’m heading out!', ['ただいま'], 'Said when leaving home; reply is いってらっしゃい.'),
   V('v186', 'ただいま', 'ただいま', 'tadaima', 'I am home!', 'main aa gaya/gayi', 'Common Phrases', 'Expression', 1, 'ただいま！', 'I’m home!', ['いってきます'], 'Reply is おかえりなさい (welcome back).'),
+
+  // Countries, Jobs & Workplace
+  V('v187', 'インド', 'インド', 'indo', 'India', 'Bharat / India', 'Places', 'Noun', 1, '私はインドから来ました。', 'I came from India.', ['日本'], 'Katakana country name; nationality is インド人.'),
+  V('v188', 'アメリカ', 'アメリカ', 'amerika', 'USA / America', 'America', 'Places', 'Noun', 1, 'アメリカは広いです。', 'America is vast.', ['日本', '英語'], 'Katakana loanword.'),
+  V('v189', '会社員', 'かいしゃいん', 'kaishain', 'office worker / company employee', 'office employee', 'Family & People', 'Noun', 1, '父は会社員です。', 'My father is an office worker.', ['会社', '銀行員'], 'General word for salaried employees.'),
+  V('v190', '医者', 'いしゃ', 'isha', 'doctor', 'doctor', 'Family & People', 'Noun', 2, '姉は医者です。', 'My older sister is a doctor.', ['病院'], 'Use お医者さん politely for someone else.'),
+  V('v191', '会社', 'かいしゃ', 'kaisha', 'company / office', 'company / daftar', 'Places', 'Noun', 1, '九時に会社へ行きます。', 'I go to the office at 9.', ['会社員'], 'Literally "meeting society".'),
+  V('v192', '空港', 'くうこう', 'kuukou', 'airport', 'airport / hawai adda', 'Places', 'Noun', 2, '空港で友だちに会います。', 'I meet my friend at the airport.', ['飛行機'], '空 (sky) + 港 (port).'),
+  V('v193', '郵便局', 'ゆうびんきょく', 'yuubinkyoku', 'post office', 'daak ghar / post office', 'Places', 'Noun', 2, '郵便局は銀行のとなりです。', 'The post office is next to the bank.', ['銀行'], 'Useful for stamps and parcels.'),
+  V('v194', 'コンビニ', 'コンビニ', 'konbini', 'convenience store', '24x7 general store', 'Places', 'Noun', 1, 'コンビニでお茶を買います。', 'I buy tea at the convenience store.', ['スーパー', '店'], 'Short for コンビニエンスストア.'),
+
+  // Giving, Receiving & Actions
+  V('v195', 'あげる', 'あげる', 'ageru', 'to give (to others)', 'dena (doosron ko)', 'Verbs', 'Ru-Verb', 2, '友だちに本をあげます。', 'I give a book to my friend.', ['もらう', 'くれる'], 'Never use when giving TO yourself.'),
+  V('v196', 'もらう', 'もらう', 'morau', 'to receive', 'milna / praapt karna', 'Verbs', 'U-Verb', 2, '母からかばんをもらいました。', 'I received a bag from my mom.', ['あげる', 'くれる'], 'Marks giver with に or から.'),
+  V('v197', 'くれる', 'くれる', 'kureru', 'to give (to me/my group)', 'mujhe dena', 'Verbs', 'Ru-Verb', 2, '先生が辞書をくれました。', 'The teacher kindly gave me a dictionary.', ['あげる', 'もらう'], 'Points inward toward the speaker.'),
+  V('v198', '作る', 'つくる', 'tsukuru', 'to make / cook', 'banana', 'Verbs', 'U-Verb', 1, '朝ごはんを作ります。', 'I make breakfast.', ['食べる'], 'Group 1: 作ります / 作って.'),
+  V('v199', '使う', 'つかう', 'tsukau', 'to use', 'istemal karna', 'Verbs', 'U-Verb', 1, 'えんぴつを使います。', 'I use a pencil.', ['書く'], 'Group 1: 使います / 使って.'),
+  V('v200', '働く', 'はたらく', 'hataraku', 'to work', 'kaam karna', 'Verbs', 'U-Verb', 2, '東京で働いています。', 'I work in Tokyo.', ['会社'], 'Group 1: 働きます / 働いて.'),
+  V('v201', '住む', 'すむ', 'sumu', 'to live / reside', 'rehna', 'Verbs', 'U-Verb', 2, '大阪に住んでいます。', 'I live in Osaka.', ['家'], 'Always use 〜ています for current residence!'),
+  V('v202', '知る', 'しる', 'shiru', 'to know', 'jaanna', 'Verbs', 'U-Verb', 2, 'その店を知っています。', 'I know that shop.', ['わかる'], 'TRICK! Ends in -iru but Group 1; negative is 知りません!'),
+  V('v203', '手伝う', 'てつだう', 'tetsudau', 'to help', 'madad karna', 'Verbs', 'U-Verb', 2, '母の料理を手伝います。', 'I help my mom cook.', ['作る'], 'Takes を for the person or task helped.'),
+  V('v204', '忘れる', 'わすれる', 'wasureru', 'to forget', 'bhool jaana', 'Verbs', 'Ru-Verb', 2, 'かぎを忘れました。', 'I forgot my keys.', ['覚える'], 'Group 2: 忘れます / 忘れて.'),
+  V('v205', '覚える', 'おぼえる', 'oboeru', 'to memorize / remember', 'yaad karna', 'Verbs', 'Ru-Verb', 2, '毎日、漢字を覚えます。', 'I memorize kanji every day.', ['忘れる'], 'Group 2: 覚えます / 覚えて.'),
+  V('v206', '洗う', 'あらう', 'arau', 'to wash', 'dhona', 'Verbs', 'U-Verb', 2, '手を洗ってください。', 'Please wash your hands.', ['手'], 'Group 1: 洗います / 洗って.'),
+  V('v207', '入る', 'はいる', 'hairu', 'to enter', 'andar aana', 'Verbs', 'U-Verb', 2, '部屋に入ります。', 'I enter the room.', ['出る'], 'TRICK! Group 1 verb: はいります / はいって.'),
+  V('v208', '出る', 'でる', 'deru', 'to exit / leave', 'baahar nikalna', 'Verbs', 'Ru-Verb', 2, '七時に家を出ます。', 'I leave home at 7.', ['入る'], 'Uses を for the place exited!'),
+  V('v209', '立つ', 'たつ', 'tatsu', 'to stand', 'khada hona', 'Verbs', 'U-Verb', 2, '立ってください。', 'Please stand up.', ['座る'], 'Group 1: 立ちます / 立って.'),
+  V('v210', '座る', 'すわる', 'suwaru', 'to sit', 'baithna', 'Verbs', 'U-Verb', 1, 'いすに座ります。', 'I sit on the chair.', ['立つ'], 'Target seat takes に.'),
+  V('v211', '歌う', 'うたう', 'utau', 'to sing', 'gaana', 'Verbs', 'U-Verb', 2, '日本の歌を歌います。', 'I sing a Japanese song.', ['音楽'], 'Group 1: 歌います / 歌って.'),
+  V('v212', '泳ぐ', 'およぐ', 'oyogu', 'to swim', 'tairna', 'Verbs', 'U-Verb', 2, '夏に海で泳ぎます。', 'I swim in the sea in summer.', ['海', '夏'], 'Group 1: 泳ぎます / 泳いで.'),
+
+  // Health, Hobbies & Everyday Life
+  V('v213', '薬', 'くすり', 'kusuri', 'medicine', 'dawai', 'Everyday Objects', 'Noun', 2, '薬を飲みます。', 'I take medicine.', ['病院'], 'In Japanese you "drink" (飲む) medicine!'),
+  V('v214', '写真', 'しゃしん', 'shashin', 'photograph / picture', 'photo / tasveer', 'Everyday Objects', 'Noun', 1, '桜の写真をとりました。', 'I took a photo of cherry blossoms.', ['カメラ'], 'Paired with とる (撮る).'),
+  V('v215', '音楽', 'おんがく', 'ongaku', 'music', 'sangeet / music', 'Everyday Objects', 'Noun', 1, '毎日、音楽を聞きます。', 'I listen to music every day.', ['歌'], 'Common hobby word.'),
+  V('v216', '映画', 'えいが', 'eiga', 'movie', 'film / movie', 'Everyday Objects', 'Noun', 1, '日曜日に映画を見ます。', 'I watch a movie on Sunday.', ['テレビ'], 'Usually paired with 見る.'),
+  V('v217', '趣味', 'しゅみ', 'shumi', 'hobby', 'shauk / hobby', 'Everyday Objects', 'Noun', 2, '趣味は読書です。', 'My hobby is reading.', ['映画', '音楽'], 'Often asked during introductions.'),
+  V('v218', '料理', 'りょうり', 'ryouri', 'cooking / cuisine', 'khana banana / dish', 'Food & Drinks', 'Noun', 2, '日本料理が好きです。', 'I like Japanese cuisine.', ['食べる'], 'With する: to cook.'),
+  V('v219', '紙', 'かみ', 'kami', 'paper', 'kagaz', 'Everyday Objects', 'Noun', 1, '紙を二枚ください。', 'Please give me two sheets of paper.', ['ノート', '本'], 'Counted with 〜枚 (mai).'),
+  V('v220', '切符', 'きっぷ', 'kippu', 'ticket (train/bus)', 'ticket', 'Transportation', 'Noun', 2, '駅で切符を買います。', 'I buy a ticket at the station.', ['電車'], 'Watch the small っ pause: ki-p-pu.'),
+  V('v221', '地図', 'ちず', 'chizu', 'map', 'naksha / map', 'Everyday Objects', 'Noun', 2, '地図を見て行きます。', 'I look at the map and go.', ['駅'], 'Helpful travel word.'),
+  V('v222', '病気', 'びょうき', 'byouki', 'illness / sick', 'beemaari', 'Common Phrases', 'Noun', 2, '病気で学校を休みます。', 'I am absent from school due to illness.', ['病院', '薬'], 'Notice small ょ!'),
+
+  // Useful Adjectives & Connectors
+  V('v223', '便利', 'べんり', 'benri', 'convenient / handy', 'suvidhajanak / useful', 'Adjectives', 'na-Adjective', 2, '電車はとても便利です。', 'The train is very convenient.', ['静か'], 'Before noun: 便利なアプリ.'),
+  V('v224', '上手', 'じょうず', 'jouzu', 'skillful / good at', 'mahir / achha', 'Adjectives', 'na-Adjective', 2, '日本語が上手ですね。', 'Your Japanese is really good!', ['下手'], 'Takes が! Don’t use for praising yourself.'),
+  V('v225', '忙しい', 'いそがしい', 'isogashii', 'busy', 'vyast / busy', 'Adjectives', 'i-Adjective', 2, '今週は忙しいです。', 'I am busy this week.', ['ひま'], 'Neg: 忙しくない.'),
+  V('v226', '楽しい', 'たのしい', 'tanoshii', 'fun / enjoyable', 'mazedaar / joyful', 'Adjectives', 'i-Adjective', 1, '勉強は楽しいです。', 'Studying is fun.', ['おもしろい'], 'Past: 楽しかった.'),
 ];

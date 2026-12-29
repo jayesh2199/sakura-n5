@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Sun, Moon, BookOpenCheck, Volume2, RotateCcw, AlertTriangle } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Sun, Moon, BookOpenCheck, Volume2, RotateCcw, AlertTriangle, Download, Upload, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getJapaneseVoices, speakJapanese } from '../utils/audio';
+import { exportProgressJson, parseImportedProgress } from '../utils/storage';
 
 const LEARNING_MODES = [
   { id: 'beginner', title: 'Beginner Mode', desc: 'Detailed English explanations, Hiragana, Romaji, and Hinglish hints.' },
@@ -12,19 +13,80 @@ const LEARNING_MODES = [
 ];
 
 export default function SettingsPage() {
-  const { state, updateSettings, resetProgress, showToast } = useApp();
+  const { state, saveStatus, updateSettings, importState, resetProgress, showToast } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
+  const fileRef = useRef(null);
   const jaVoices = getJapaneseVoices();
+
+  const handleExport = () => {
+    const json = exportProgressJson(state);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sakuran5-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Progress backup downloaded!');
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportMsg('');
+    try {
+      const text = await file.text();
+      const parsed = parseImportedProgress(text);
+      if (!parsed.ok) {
+        setImportMsg(parsed.error);
+        return;
+      }
+      importState(parsed.state);
+      setImportMsg('Backup imported and saved safely!');
+    } catch {
+      setImportMsg('Could not read the selected file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Settings & Learning Modes <span className="jp-sub">せってい</span></h1>
+          <h1 className="page-title">Settings & Backup <span className="jp-sub">せってい</span></h1>
           <p className="page-subtitle">
-            Customize themes, reading support, audio speed, daily study target, and learning style. All preferences save automatically in your browser.
+            Customize themes, reading support, audio speed, learning mode, and manage your persistent backups.
           </p>
         </div>
+        <span className={`chip ${saveStatus === 'error' ? 'chip-sakura' : 'chip-matcha'}`} style={{ padding: '7px 12px' }}>
+          <ShieldCheck size={14} /> {saveStatus === 'error' ? 'Save Error' : 'Auto-Saved Locally'}
+        </span>
+      </div>
+
+      {/* Backup & Persistence Notice */}
+      <div className="card card-soft-matcha mb-4">
+        <h2 className="card-title mb-2"><ShieldCheck size={18} color="var(--matcha-deep)" /> Progress Backup & Sync</h2>
+        <p className="text-sm text-soft mb-3">
+          Your progress is stored in <strong>dual browser storage</strong> (<code>localStorage</code> + <code>IndexedDB</code> mirror), so it survives page refreshes, closing the browser, and website redeployments. Note: clearing browser site data or switching phones requires exporting a JSON backup below.
+        </p>
+        <div className="btn-group">
+          <button type="button" className="btn btn-matcha btn-sm" onClick={handleExport}>
+            <Download size={14} /> Export Progress (JSON)
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileRef.current?.click()}>
+            <Upload size={14} /> Import Backup
+          </button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => importState({ ...state, onboardingCompleted: false })}>
+            <Sparkles size={14} /> Replay Beginner Guide
+          </button>
+          <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={handleImportFile} />
+        </div>
+        {importMsg && <div className="text-xs font-bold mt-2">{importMsg}</div>}
+        {state.lastSavedAt && (
+          <div className="text-xs text-muted mt-2">Last verified save: {new Date(state.lastSavedAt).toLocaleString()}</div>
+        )}
       </div>
 
       {/* Theme Picker */}
@@ -80,7 +142,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Toggles & Preferences */}
+      {/* Reading & Audio Toggles */}
       <div className="card mb-4">
         <h2 className="card-title mb-3">Reading & Study Preferences</h2>
         <div className="flex flex-col gap-3">
@@ -144,11 +206,11 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Data Reset */}
+      {/* Safe Manual Reset */}
       <div className="card" style={{ borderColor: 'var(--danger)' }}>
         <h2 className="card-title mb-2" style={{ color: 'var(--danger)' }}><AlertTriangle size={18} /> Reset Learning Progress</h2>
         <p className="text-sm text-soft mb-3">
-          This permanently clears local browser data including completed lessons, Kana mastery, Known/Difficult markers, bookmarks, SM-2 flashcard history, quiz logs, mock exams, XP, and streaks. This action cannot be undone.
+          This permanently clears local browser data (<code>localStorage</code> + <code>IndexedDB</code> state mirror) including completed lessons, Kana mastery, bookmarks, flashcard history, mistakes, quiz logs, XP, and streaks.
         </p>
         {!confirmReset ? (
           <button type="button" className="btn btn-secondary" onClick={() => setConfirmReset(true)}>

@@ -36,3 +36,12 @@ export const LISTENING_EXERCISES = [
   { id: 'l17', category: 'Short Dialogues', type: 'Task-Based', audioText: 'あした、なんじにあいますか。くじにおねがいします。', transcript: 'A: 明日、何時に会いますか。\nB: 九時にお願いします。', q: 'What time will they meet tomorrow?', options: ['7 o’clock', '8 o’clock', '9 o’clock', '10 o’clock'], answer: 2, exp: '九時 (kuji) = 9 o’clock.' },
   { id: 'l18', category: 'Short Dialogues', type: 'Key Point', audioText: 'でんしゃでいきますか。いいえ、バスでいきます。', transcript: 'A: 電車で行きますか。\nB: いいえ、バスで行きます。', q: 'How will Person B travel?', options: ['By train', 'By bus', 'By bicycle', 'Walking'], answer: 1, exp: 'Person B declined the train (いいえ) and chose バス (bus).' },
 ];
+
+export const DICTATION_EXERCISES = [
+  { id: 'd1', audioText: 'さくら', accepted: ['さくら', '桜', 'sakura'], display: 'さくら (sakura)', en: 'cherry blossom', hint: '3 Hiragana beats: sa-ku-ra' },
+  { id: 'd2', audioText: 'みずをのみます', accepted: ['みずをのみます', '水を飲みます', 'mizu o nomimasu', 'mizuonomimasu'], display: '水を飲みます (mizu o nomimasu)', en: 'I drink water', hint: 'Object + を + verb' },
+  { id: 'd3', audioText: 'おはようございます', accepted: ['おはようございます', 'ohayou gozaimasu', 'ohayougozaimasu'], display: 'おはようございます', en: 'Good morning (polite)', hint: 'Polite morning greeting' },
+  { id: 'd4', audioText: 'コーヒー', accepted: ['コーヒー', 'koohii', 'kohi'], display: 'コーヒー (koohii)', en: 'coffee', hint: 'Katakana with two long ー marks' },
+  { id: 'd5', audioText: 'えきはどこですか', accepted: ['えきはどこですか', '駅はどこですか', 'eki wa doko desu ka'], display: '駅はどこですか。', en: 'Where is the station?', hint: 'Remember particle は sounds like wa' },
+  { id: 'd6', audioText: 'ねこがすきです', accepted: ['ねこがすきです', '猫が好きです', 'neko ga suki desu'], display: 'ねこが好きです。', en: 'I like cats', hint: '好き always takes が' },
+];
