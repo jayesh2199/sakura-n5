@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   ArrowRight, Flame, Star, Sparkles, BookOpen, BookMarked, Layers,
-  CheckCircle2, CalendarCheck, FolderDown, BarChart3, Map,
+  CheckCircle2, CalendarCheck, FolderDown, BarChart3, Map, RotateCcw,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HIRAGANA_BASIC } from '../data/hiragana';
@@ -15,7 +15,7 @@ import MascotCallout from '../components/MascotCallout';
 import AudioButton from '../components/AudioButton';
 
 export default function HomePage() {
-  const { state, navigate, effectiveRomaji, effectiveHinglish } = useApp();
+  const { state, navigate, effectiveRomaji, effectiveHindi, effectiveHinglish, effectiveGuidance } = useApp();
 
   const dayIndex = useMemo(() => {
     const now = new Date();
@@ -50,11 +50,12 @@ export default function HomePage() {
   const continuePage = state.lastPage && state.lastPage !== 'home' ? state.lastPage : (hiraMastered < 46 ? 'hiragana' : 'vocabulary');
 
   const pathSteps = [
-    { label: 'Start: Hiragana', meta: `${hiraMastered}/${HIRAGANA_BASIC.length} mastered`, page: 'hiragana', done: hiraMastered >= 40, icon: Sparkles },
-    { label: 'Katakana', meta: `${kataMastered}/${KATAKANA_BASIC.length} mastered`, page: 'katakana', done: kataMastered >= 40, icon: Sparkles },
-    { label: 'Basic Vocabulary', meta: `${vocabKnown}/${VOCABULARY.length} known`, page: 'vocabulary', done: vocabKnown >= 40, icon: BookOpen },
-    { label: 'Beginner Grammar', meta: `${grammarDone}/${GRAMMAR_LESSONS.length} done`, page: 'grammar', done: grammarDone >= 10, icon: Layers },
-    { label: 'Essential Kanji', meta: `${kanjiKnown}/${KANJI_LIST.length} known`, page: 'kanji', done: kanjiKnown >= 25, icon: BookMarked },
+    { label: 'Start here — Learn Hiragana first', meta: `${hiraMastered}/${HIRAGANA_BASIC.length} mastered`, page: 'hiragana', done: hiraMastered >= 40, icon: Sparkles },
+    { label: 'Learn Katakana', meta: `${kataMastered}/${KATAKANA_BASIC.length} mastered`, page: 'katakana', done: kataMastered >= 40, icon: Sparkles },
+    { label: 'Practice your first 10 Japanese words', meta: `${vocabKnown}/${VOCABULARY.length} known`, page: 'vocabulary', done: vocabKnown >= 10, icon: BookOpen },
+    { label: 'Learn Beginner Grammar', meta: `${grammarDone}/${GRAMMAR_LESSONS.length} done`, page: 'grammar', done: grammarDone >= 10, icon: Layers },
+    { label: 'Discover Essential Kanji', meta: `${kanjiKnown}/${KANJI_LIST.length} known`, page: 'kanji', done: kanjiKnown >= 25, icon: BookMarked },
+    { label: 'Test & Revise Difficult Words', meta: `${(state.mistakes || []).filter((m) => !m.resolved).length} waiting`, page: 'mistakes', done: false, icon: RotateCcw },
   ];
 
   return (
@@ -65,16 +66,16 @@ export default function HomePage() {
         <div className="hero-overlay" />
         <div className="hero-inner">
           <div className="hero-copy">
-            <h1>Learn Japanese from zero, gently. <span className="jp" style={{ fontSize: '0.82em' }}>さくら</span></h1>
+            <h1>ZERO TO JAPAN <span className="jp" style={{ fontSize: '0.78em', color: 'var(--sakura-deep)' }}>さくらN5</span></h1>
             <p>
-              <strong>SakuraN5</strong> is for complete beginners preparing for everyday Japanese and JLPT N5. Start with <strong>Hiragana</strong>, then grow into words, grammar, kanji, reading, and listening — explained in plain English{effectiveHinglish ? ' with Hinglish hints' : ''}.
+              Learn Japanese from zero, one calm step at a time. Built for complete beginners with <strong>Hiragana</strong>, <strong>Katakana</strong>, <strong>{VOCABULARY.length} words</strong> (English{effectiveHindi ? ' & हिंदी' : ''}), <strong>Kanji</strong>, <strong>Grammar</strong>, flashcards, and quizzes — safe, free, and ad-free.
             </p>
             <div className="btn-group">
               <button type="button" className="btn btn-primary" onClick={() => navigate(isBrandNew ? 'hiragana' : continuePage)}>
-                {isBrandNew ? 'Start Learning Japanese' : 'Continue Learning'} <ArrowRight size={17} />
+                {isBrandNew ? 'Start Learning Japanese' : 'Continue Learning'} <ArrowRight size={17} aria-hidden="true" />
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => navigate('daily-practice')}>
-                <CalendarCheck size={16} /> Daily Practice
+                <CalendarCheck size={16} aria-hidden="true" /> Daily Practice
               </button>
             </div>
           </div>
@@ -84,11 +85,20 @@ export default function HomePage() {
         </div>
       </section>
 
+      {effectiveGuidance && (
+        <div className="notice notice-sakura mb-4">
+          <Sparkles size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>
+            <strong>New to Japanese?</strong> Follow Steps 1 → 6 below! You never have to rush — missing a day never deletes your progress or punishes you.
+          </span>
+        </div>
+      )}
+
       {/* Simple 3-Stat Bar */}
       <div className="grid-3 mb-4">
         <div className="card card-soft-sakura">
           <div className="flex items-center justify-between mb-1">
-            <span className="card-title"><Star size={17} color="var(--sakura-deep)" /> Daily Goal</span>
+            <span className="card-title"><Star size={17} color="var(--sakura-deep)" aria-hidden="true" /> Daily Goal</span>
             <span className="chip chip-sakura">{goalPct}%</span>
           </div>
           <div style={{ fontSize: '1.35rem', fontWeight: 800 }}>
@@ -99,16 +109,16 @@ export default function HomePage() {
 
         <div className="card card-soft-peach">
           <div className="flex items-center justify-between mb-1">
-            <span className="card-title"><Flame size={17} color="var(--peach-deep)" /> Study Streak</span>
+            <span className="card-title"><Flame size={17} color="var(--peach-deep)" aria-hidden="true" /> Learning Days</span>
             <span className="chip chip-peach">Best: {state.longestStreak}d</span>
           </div>
           <div style={{ fontSize: '1.35rem', fontWeight: 800 }}>{state.streak} {state.streak === 1 ? 'day' : 'days'}</div>
-          <div className="text-xs text-soft mt-1">Saved automatically on this device</div>
+          <div className="text-xs text-soft mt-1">Study at your own calm pace</div>
         </div>
 
         <div className="card card-soft-matcha">
           <div className="flex items-center justify-between mb-1">
-            <span className="card-title"><CheckCircle2 size={17} color="var(--matcha-deep)" /> Overall Progress</span>
+            <span className="card-title"><CheckCircle2 size={17} color="var(--matcha-deep)" aria-hidden="true" /> Course Progress</span>
             <span className="chip chip-matcha">{overallPct}%</span>
           </div>
           <div style={{ fontSize: '1.35rem', fontWeight: 800 }}>{overallPct}%</div>
@@ -142,19 +152,19 @@ export default function HomePage() {
                     background: st.done ? 'var(--matcha)' : 'var(--sakura-soft)',
                     color: st.done ? '#fff' : 'var(--sakura-deep)', flexShrink: 0,
                   }}>
-                    {st.done ? <CheckCircle2 size={17} /> : <Icon size={17} />}
+                    {st.done ? <CheckCircle2 size={17} aria-hidden="true" /> : <Icon size={17} aria-hidden="true" />}
                   </span>
                   <div style={{ flex: 1 }}>
                     <div className="font-bold text-sm">{idx + 1}. {st.label}</div>
                     <div className="text-xs text-muted">{st.meta}</div>
                   </div>
-                  <ArrowRight size={15} color="var(--text-muted)" />
+                  <ArrowRight size={15} color="var(--text-muted)" aria-hidden="true" />
                 </button>
               );
             })}
           </div>
           <button type="button" className="btn btn-secondary btn-sm mt-3 w-full" onClick={() => navigate('curriculum')}>
-            <Map size={14} /> View Full 10-Stage Curriculum Map
+            <Map size={14} aria-hidden="true" /> View Full 10-Stage Curriculum Map
           </button>
         </div>
 
@@ -170,7 +180,8 @@ export default function HomePage() {
               {effectiveRomaji && <span> · {dailyVocab.romaji}</span>}
             </div>
             <div className="font-bold mt-1">{dailyVocab.en}</div>
-            {effectiveHinglish && <div className="text-xs text-soft mt-1">Hinglish: {dailyVocab.hinglish}</div>}
+            {effectiveHindi && dailyVocab.hi && <div className="text-sm hi text-soft mt-1">{dailyVocab.hi}</div>}
+            {effectiveHinglish && dailyVocab.hinglish && <div className="text-xs text-muted mt-1">Hint: {dailyVocab.hinglish}</div>}
           </div>
 
           <div className="card">
@@ -189,12 +200,12 @@ export default function HomePage() {
 
           <div className="grid-2" style={{ gap: 10 }}>
             <button type="button" className="card card-interactive" style={{ textAlign: 'left', padding: 14 }} onClick={() => navigate('dashboard')}>
-              <BarChart3 size={18} color="var(--baby-blue-deep)" />
+              <BarChart3 size={18} color="var(--baby-blue-deep)" aria-hidden="true" />
               <div className="font-bold text-sm mt-1">My Progress</div>
             </button>
             <button type="button" className="card card-interactive" style={{ textAlign: 'left', padding: 14 }} onClick={() => navigate('resources')}>
-              <FolderDown size={18} color="var(--sakura-deep)" />
-              <div className="font-bold text-sm mt-1">PDFs & Slides</div>
+              <FolderDown size={18} color="var(--sakura-deep)" aria-hidden="true" />
+              <div className="font-bold text-sm mt-1">PDFs &amp; Slides</div>
             </button>
           </div>
         </div>
@@ -202,9 +213,9 @@ export default function HomePage() {
 
       <MascotCallout
         mascot="sakura"
-        action={<button type="button" className="btn btn-soft btn-sm" onClick={() => navigate('vocabulary')}>Browse Lessons</button>}
+        action={<button type="button" className="btn btn-soft btn-sm" onClick={() => navigate('vocabulary')}>Explore {VOCABULARY.length} Words</button>}
       >
-        Not sure what to press? Just hit <strong>Start Learning Japanese</strong> above — or open <strong>Daily Practice</strong> for a calm 5-minute routine!
+        Not sure where to start? Press <strong>Start Learning Japanese</strong> above — or open <strong>Daily Practice</strong> for a calm 5-minute routine!
       </MascotCallout>
     </div>
   );

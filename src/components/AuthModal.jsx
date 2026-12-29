@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, LogIn, UserPlus, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { listAccountsSummary } from '../utils/auth';
@@ -13,6 +13,13 @@ export default function AuthModal() {
   const [carryGuest, setCarryGuest] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!authOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setAuthOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [authOpen, setAuthOpen]);
 
   if (!authOpen) return null;
 

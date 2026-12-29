@@ -48,7 +48,7 @@ class PageErrorBoundary extends React.Component {
           <div className="jp" style={{ fontSize: '1.6rem', color: 'var(--sakura-deep)' }}>さくら</div>
           <h2 style={{ fontSize: '1.2rem', marginTop: 8 }}>A new update is ready!</h2>
           <p className="text-sm text-soft mt-2 mb-3">
-            Tap below to refresh SakuraN5 and load the latest lesson files. Your saved progress will stay completely safe.
+            Tap below to refresh ZERO TO JAPAN and load the latest lesson files. Your saved progress will stay completely safe.
           </p>
           <button
             type="button"

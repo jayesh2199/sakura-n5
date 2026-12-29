@@ -394,7 +394,7 @@ export default function KanaCoursePage({ script = 'hiragana' }) {
 
       {/* Character Detail Modal */}
       {selectedChar && (
-        <div className="modal-backdrop" onClick={() => setSelectedChar(null)}>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Character details: ${selectedChar.char}`} onClick={() => setSelectedChar(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="flex items-center gap-4">

@@ -86,7 +86,16 @@ function loadAccountsRaw() {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (a) =>
+        a && typeof a === 'object' && !Array.isArray(a) &&
+        typeof a.id === 'string' && /^acc_[a-f0-9]+$/.test(a.id) &&
+        typeof a.username === 'string' && a.username.length >= 3 &&
+        typeof a.displayName === 'string' &&
+        typeof a.passwordHash === 'string' && /^[a-f0-9]{64}$/.test(a.passwordHash) &&
+        typeof a.salt === 'string' && /^[a-f0-9]{16,64}$/.test(a.salt)
+    );
   } catch {
     return [];
   }
@@ -173,6 +182,9 @@ export function validateCredentials({ displayName, username, password, requireNa
   }
   if (typeof password !== 'string' || password.length < 6) {
     return 'Password must be at least 6 characters.';
+  }
+  if (password.length > 256) {
+    return 'Password must be 256 characters or fewer.';
   }
   return null;
 }

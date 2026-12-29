@@ -20,17 +20,25 @@ import {
 } from '../utils/auth';
 import { getStorageKeys, createInitialState } from '../utils/storage';
 
+const VALID_PAGES = new Set([
+  'home', 'hiragana', 'katakana', 'vocabulary', 'kanji', 'grammar', 'sentence-builder',
+  'reading', 'listening', 'speaking', 'writing', 'flashcards', 'exams', 'dashboard',
+  'dictionary', 'settings', 'daily-practice', 'mistakes', 'curriculum', 'resources',
+]);
+
+function normalizePage(raw) {
+  const clean = String(raw || '').replace(/^#/, '').trim();
+  return VALID_PAGES.has(clean) ? clean : 'home';
+}
+
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [session, setSession] = useState(() => getCurrentSession());
   const activeAccountId = session?.accountId || null;
 
-  const initialLoadRef = useRef(null);
-  if (initialLoadRef.current === null) {
-    initialLoadRef.current = loadState(activeAccountId);
-  }
-  const [state, setState] = useState(() => initialLoadRef.current.state);
+  const [initialMeta] = useState(() => loadState(activeAccountId));
+  const [state, setState] = useState(initialMeta.state);
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'saving' | 'error'
   const [saveError, setSaveError] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
@@ -39,10 +47,7 @@ export function AppProvider({ children }) {
   const skipFirstSaveRef = useRef(true);
   const accountIdRef = useRef(activeAccountId);
 
-  const [currentPage, setCurrentPage] = useState(() => {
-    const hash = window.location.hash.replace('#', '');
-    return hash || 'home';
-  });
+  const [currentPage, setCurrentPage] = useState(() => normalizePage(window.location.hash));
   const [pageParams, setPageParams] = useState({});
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [toasts, setToasts] = useState([]);
@@ -59,7 +64,7 @@ export function AppProvider({ children }) {
     let active = true;
     const keys = getStorageKeys(activeAccountId);
     (async () => {
-      if (initialLoadRef.current.source === 'fresh' || initialLoadRef.current.recovered) {
+      if (initialMeta.source === 'fresh' || initialMeta.recovered) {
         try {
           const fromIdb = await idbLoadState(keys.idbKey);
           if (active && fromIdb && (fromIdb.xp > 0 || (fromIdb.grammarCompleted?.length || 0) > 0 || (fromIdb.vocabKnown?.length || 0) > 0 || fromIdb.onboardingCompleted)) {
@@ -81,8 +86,7 @@ export function AppProvider({ children }) {
       skipFirstSaveRef.current = false;
       return;
     }
-    if (!hydratedRef.current && initialLoadRef.current.source === 'fresh') return;
-    // Prevent writing previous account's state into newly switched account key
+    if (!hydratedRef.current && initialMeta.source === 'fresh') return;
     if (accountIdRef.current !== activeAccountId) return;
 
     const keys = getStorageKeys(activeAccountId);
@@ -99,7 +103,7 @@ export function AppProvider({ children }) {
       });
       idbSaveState(state, keys.idbKey).catch(() => {});
     }
-  }, [state, activeAccountId]);
+  }, [state, activeAccountId, initialMeta.source]);
 
   // Online / Offline listeners
   useEffect(() => {
@@ -116,8 +120,7 @@ export function AppProvider({ children }) {
   // Hash & history navigation sync
   useEffect(() => {
     const onHashOrPop = () => {
-      const h = window.location.hash.replace('#', '');
-      setCurrentPage(h || 'home');
+      setCurrentPage(normalizePage(window.location.hash));
     };
     window.addEventListener('hashchange', onHashOrPop);
     window.addEventListener('popstate', onHashOrPop);
@@ -230,15 +233,16 @@ export function AppProvider({ children }) {
   }, [activeAccountId, switchToAccountState, showToast]);
 
   const navigate = useCallback((page, params = {}) => {
-    setCurrentPage(page);
+    const safePage = normalizePage(page);
+    setCurrentPage(safePage);
     setPageParams(params);
-    if (window.location.hash !== `#${page}`) {
-      window.history.pushState(null, '', `#${page}`);
+    if (window.location.hash !== `#${safePage}`) {
+      window.history.pushState(null, '', `#${safePage}`);
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    setState((prev) => ({ ...prev, lastPage: page }));
+    setState((prev) => ({ ...prev, lastPage: safePage }));
   }, []);
 
   const updateSettings = useCallback((patch) => {
@@ -511,7 +515,9 @@ export function AppProvider({ children }) {
   const mode = state.settings.learningMode;
   const effectiveRomaji = mode === 'immersion' ? false : state.settings.showRomaji;
   const effectiveFurigana = state.settings.showFurigana;
+  const effectiveHindi = mode === 'immersion' ? false : state.settings.showHindi;
   const effectiveHinglish = mode === 'immersion' ? false : state.settings.showHinglish;
+  const effectiveGuidance = state.settings.showGuidance;
 
   return (
     <AppContext.Provider
@@ -562,7 +568,9 @@ export function AppProvider({ children }) {
         resetProgress,
         effectiveRomaji,
         effectiveFurigana,
+        effectiveHindi,
         effectiveHinglish,
+        effectiveGuidance,
       }}
     >
       {children}

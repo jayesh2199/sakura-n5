@@ -1,10 +1,12 @@
-// Service Worker v4 — Network-first for HTML/navigations (prevents stale deploys!),
-// cache-first with background refresh for static images/fonts/assets.
-const CACHE_NAME = 'sakura-n5-v4';
+// Service Worker v5 — Network-first for HTML/navigations (prevents stale deploys!),
+// stale-while-revalidate for JS/CSS chunks, images, and PDFs. Never caches private API secrets.
+const CACHE_NAME = 'zero-to-japan-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './images/icon-192.png',
+  './images/icon-512.png',
   './images/mochi.jpg',
   './images/yuki.jpg',
   './images/sakura.jpg',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -20,6 +20,13 @@ export default function OnboardingModal() {
   const [step, setStep] = useState(1);
   const [exp, setExp] = useState('absolute');
   const [goalXp, setGoalXp] = useState(50);
+
+  useEffect(() => {
+    if (state.onboardingCompleted) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') skipOnboarding(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state.onboardingCompleted, skipOnboarding]);
 
   if (state.onboardingCompleted) return null;
 
@@ -46,16 +53,16 @@ export default function OnboardingModal() {
               alt="Mochi mascot"
               style={{ width: 96, height: 96, borderRadius: 28, margin: '0 auto 14px', border: '3px solid var(--sakura-mid)' }}
             />
-            <h2 id="onboard-title" style={{ fontSize: '1.55rem' }}>Welcome to SakuraN5 <span className="jp">さくら</span></h2>
+            <h2 id="onboard-title" style={{ fontSize: '1.5rem' }}>Welcome to ZERO TO JAPAN <span className="jp">さくら</span></h2>
             <p className="text-soft mt-2">
-              Your calm, beginner-friendly home for learning Japanese step by step — completely free, offline-ready, and saved safely on your device.
+              Your safe, calm, beginner-friendly home for learning Japanese from zero — completely free, ad-free, offline-ready, and saved privately on your device.
             </p>
           </div>
         )}
 
         {step === 2 && (
           <div>
-            <h2 id="onboard-title" style={{ fontSize: '1.35rem' }}>How SakuraN5 Helps You Learn</h2>
+            <h2 id="onboard-title" style={{ fontSize: '1.35rem' }}>How ZERO TO JAPAN Helps You Learn</h2>
             <p className="text-sm text-soft mt-1 mb-3">Everything follows one gentle path:</p>
             <div className="flex flex-col gap-2">
               <div style={{ padding: '10px 14px', borderRadius: 12, background: 'var(--sakura-soft)' }}><strong>1. Learn:</strong> Hiragana, Katakana, Vocabulary, Grammar & Kanji</div>

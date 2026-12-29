@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Home, BookOpen, Languages, Sparkles, BookMarked, Layers, Blocks,
   FileText, Headphones, Mic, PenTool, WalletCards, GraduationCap,
@@ -68,6 +68,13 @@ export default function Layout({ children }) {
   const { state, session, openAuth, saveStatus, saveError, currentPage, navigate, isOnline, updateSettings, setSearchOpen } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
+
   const openMistakes = (state.mistakes || []).filter((m) => !m.resolved).length;
 
   const cycleTheme = () => {
@@ -88,19 +95,21 @@ export default function Layout({ children }) {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       <div
         className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
         onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
       />
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Primary navigation">
         <div className="sidebar-brand">
           <img src={`${import.meta.env.BASE_URL}images/mochi.jpg`} alt="Mochi mascot" className="sidebar-logo" />
           <div style={{ minWidth: 0 }}>
-            <div className="brand-title">
-              SakuraN5 <span className="brand-jp">さくら</span>
+            <div className="brand-title" style={{ fontSize: '0.96rem', flexWrap: 'wrap', gap: 4 }}>
+              ZERO TO JAPAN
             </div>
-            <div className="brand-sub">Beginner Japanese</div>
+            <div className="brand-sub"><span className="jp" style={{ color: 'var(--sakura-deep)', fontWeight: 700 }}>さくらN5</span> · Beginner</div>
           </div>
           <button
             type="button"
@@ -127,9 +136,10 @@ export default function Layout({ children }) {
                       id={`nav-${item.id}`}
                       type="button"
                       className={`nav-item ${active ? 'active' : ''}`}
+                      aria-current={active ? 'page' : undefined}
                       onClick={() => handleNav(item.id)}
                     >
-                      <Icon size={18} />
+                      <Icon size={18} aria-hidden="true" />
                       <span>{item.label}</span>
                       {item.id === 'mistakes' && openMistakes > 0 ? (
                         <span className="nav-badge" style={{ background: 'var(--sakura-soft)', color: 'var(--sakura-deep)' }}>{openMistakes}</span>
@@ -153,7 +163,7 @@ export default function Layout({ children }) {
               onClick={() => handleNav('settings')}
               style={{ background: 'var(--sakura-soft)', color: 'var(--sakura-deep)' }}
             >
-              <User size={18} />
+              <User size={18} aria-hidden="true" />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.displayName}</span>
             </button>
           ) : (
@@ -163,7 +173,7 @@ export default function Layout({ children }) {
               className="btn btn-soft btn-sm w-full"
               onClick={() => { setSidebarOpen(false); openAuth('login'); }}
             >
-              <LogIn size={15} /> Sign In / Account
+              <LogIn size={15} aria-hidden="true" /> Sign In / Account
             </button>
           )}
         </div>
@@ -177,8 +187,9 @@ export default function Layout({ children }) {
               className="menu-btn"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
+              aria-expanded={sidebarOpen}
             >
-              <Menu size={20} />
+              <Menu size={20} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -186,15 +197,15 @@ export default function Layout({ children }) {
               onClick={() => setSearchOpen(true)}
               aria-label="Open quick search"
             >
-              <Search size={16} />
-              <span className="topbar-search-label">Search words, kanji, grammar...</span>
+              <Search size={16} aria-hidden="true" />
+              <span className="topbar-search-label">Search Japanese, English, हिंदी...</span>
             </button>
           </div>
 
           <div className="topbar-right">
             {!isOnline && (
               <span className="stat-pill offline" title="Offline mode: cached lessons & progress remain available">
-                <WifiOff size={13} /> Offline
+                <WifiOff size={13} aria-hidden="true" /> Offline
               </span>
             )}
             <select
@@ -209,11 +220,11 @@ export default function Layout({ children }) {
               <option value="quiz">Quiz Mode</option>
               <option value="challenge">Challenge Mode</option>
             </select>
-            <span className="stat-pill streak" title="Study streak">
-              <Flame size={14} /> {state.streak}d
+            <span className="stat-pill streak" title="Calm study days streak (no penalty for breaks)">
+              <Flame size={14} aria-hidden="true" /> {state.streak}d
             </span>
             <span className="stat-pill xp" title="Total XP earned">
-              <Star size={14} /> {state.xp} XP
+              <Star size={14} aria-hidden="true" /> {state.xp} XP
             </span>
             <button
               type="button"
@@ -224,14 +235,14 @@ export default function Layout({ children }) {
               aria-label={session ? `Account: ${session.displayName}` : 'Sign in or create account'}
               title={session ? `Signed in as ${session.displayName}` : 'Sign in or create local profile'}
             >
-              {session ? <><User size={14} /><span className="auth-btn-label">{session.displayName.slice(0, 10)}</span></> : <><LogIn size={14} /><span className="auth-btn-label">Sign In</span></>}
+              {session ? <><User size={14} aria-hidden="true" /><span className="auth-btn-label">{session.displayName.slice(0, 10)}</span></> : <><LogIn size={14} aria-hidden="true" /><span className="auth-btn-label">Sign In</span></>}
             </button>
             <button
               type="button"
               className="icon-btn"
               onClick={cycleTheme}
               title={`Theme: ${state.settings.theme} (click to switch)`}
-              aria-label="Switch color theme"
+              aria-label={`Switch color theme (current: ${state.settings.theme})`}
             >
               {themeIcon}
             </button>
@@ -245,7 +256,7 @@ export default function Layout({ children }) {
           </div>
         )}
 
-        <main className="page-content">{children}</main>
+        <main id="main-content" className="page-content" tabIndex={-1}>{children}</main>
       </div>
 
       <nav className="bottom-nav" aria-label="Mobile quick navigation">

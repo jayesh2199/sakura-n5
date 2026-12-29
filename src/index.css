@@ -40,13 +40,14 @@
   --border-strong: #dfd0c2;
 
   --text: #3a302d;
-  --text-soft: #6a5d58;
-  --text-muted: #93847d;
+  --text-soft: #5c4f4a;
+  --text-muted: #6c5d56;
   --text-on-accent: #ffffff;
 
   /* Typography */
   --font-en: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-jp: 'Zen Maru Gothic', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+  --font-hi: 'Noto Sans Devanagari', 'Nunito', sans-serif;
 
   /* Elevation */
   --shadow-xs: 0 1px 2px rgba(74, 52, 42, 0.04);
@@ -67,11 +68,11 @@
   --bottomnav-h: 66px;
 
   /* Status */
-  --danger: #d65b6c;
+  --danger: #b83b4e;
   --danger-soft: #fdecef;
-  --warning: #d4942e;
+  --warning: #a66f14;
   --warning-soft: #fdf3e1;
-  --success: #4f9463;
+  --success: #367349;
   --success-soft: #e7f4eb;
 
   /* Motion */
@@ -89,8 +90,8 @@
   --border-strong: #514541;
 
   --text: #f3ebe4;
-  --text-soft: #cbbeb5;
-  --text-muted: #988980;
+  --text-soft: #d5c8bf;
+  --text-muted: #b5a69c;
   --text-on-accent: #1e1a19;
 
   --sakura: #e99ab2;
@@ -139,8 +140,8 @@
   --border-strong: #c9ba9a;
 
   --text: #3b3123;
-  --text-soft: #63533d;
-  --text-muted: #8a785f;
+  --text-soft: #574834;
+  --text-muted: #695840;
   --text-on-accent: #ffffff;
 
   --sakura: #c96f86;
@@ -169,13 +170,45 @@
   --butter-deep: #786016;
 }
 
-/* Reduced Motion */
+/* Reduced Motion (both in-app toggle and OS preference) */
 [data-reduce-motion='true'] *,
 [data-reduce-motion='true'] *::before,
 [data-reduce-motion='true'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Accessibility: Skip Link & Strong Focus Indicators (WCAG 2.2 AA) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 200;
+  background: var(--sakura-deep);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sakura-deep);
+  outline-offset: 2px;
 }
 
 /* Reset */
@@ -204,6 +237,11 @@ body {
 .jp {
   font-family: var(--font-jp);
   line-height: 1.5;
+}
+
+.hi {
+  font-family: var(--font-hi);
+  line-height: 1.55;
 }
 
 .jp-lg {

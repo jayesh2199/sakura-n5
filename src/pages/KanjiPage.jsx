@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Bookmark, Check, AlertCircle, X, BookMarked, Layers } from 'lucide-react';
 import { KANJI_LIST, KANJI_CATEGORIES } from '../data/kanji';
 import { useApp } from '../context/AppContext';
@@ -15,6 +15,13 @@ export default function KanjiPage() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
   const [quizConfig, setQuizConfig] = useState(null);
+
+  useEffect(() => {
+    if (!selected) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSelected(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -179,7 +186,7 @@ export default function KanjiPage() {
 
       {/* Detail Modal */}
       {selected && (
-        <div className="modal-backdrop" onClick={() => setSelected(null)}>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Kanji details: ${selected.char}`} onClick={() => setSelected(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 760 }}>
             <div className="modal-header">
               <div className="flex items-center gap-4">

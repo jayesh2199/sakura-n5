@@ -18,9 +18,10 @@ export default function DictionaryPage() {
     const out = [];
     VOCABULARY.forEach((v) => out.push({
       type: 'Vocab', id: v.id, title: v.jp, reading: v.reading, romaji: v.romaji,
-      meaning: v.en, category: v.category, extra: `${v.example.jp} — ${v.example.en}`,
+      meaning: v.hi ? `${v.en} · ${v.hi}` : v.en, category: v.category,
+      extra: `${v.example.jp} — ${v.example.en}`,
       audio: v.reading, page: 'vocabulary',
-      searchBlob: `${v.jp} ${v.reading} ${v.romaji} ${v.en} ${v.hinglish} ${v.category}`.toLowerCase(),
+      searchBlob: `${v.jp} ${v.reading} ${v.katakana || ''} ${v.romaji} ${v.en} ${v.hi || ''} ${v.hinglish || ''} ${v.category}`.toLowerCase(),
     }));
     KANJI_LIST.forEach((k) => out.push({
       type: 'Kanji', id: k.id, title: k.char, reading: [...k.onyomi, ...k.kunyomi].join('・'), romaji: k.romaji,
@@ -31,7 +32,7 @@ export default function DictionaryPage() {
     GRAMMAR_LESSONS.forEach((g) => out.push({
       type: 'Grammar', id: g.id, title: g.title, reading: g.formula, romaji: '',
       meaning: g.summary, category: g.category, extra: g.keyTakeaway, page: 'grammar',
-      searchBlob: `${g.title} ${g.summary} ${g.category} ${g.formula}`.toLowerCase(),
+      searchBlob: `${g.title} ${g.summary} ${g.hinglish || ''} ${g.category} ${g.formula}`.toLowerCase(),
     }));
     HIRAGANA_BASIC.forEach((h) => out.push({
       type: 'Kana', id: `h-${h.char}`, title: h.char, reading: 'Hiragana', romaji: h.romaji,
@@ -51,7 +52,7 @@ export default function DictionaryPage() {
     return out;
   }, []);
 
-  const results = useMemo(() => {
+  const allMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allEntries.filter((e) => {
       if (scope === 'Saved') {
@@ -64,8 +65,10 @@ export default function DictionaryPage() {
       if (scope !== 'All' && e.type !== scope) return false;
       if (!q) return true;
       return e.searchBlob.includes(q);
-    }).slice(0, 60);
+    });
   }, [query, scope, allEntries, state.bookmarks]);
+
+  const results = allMatches.slice(0, 60);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -76,19 +79,20 @@ export default function DictionaryPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Search, Dictionary & Bookmarks <span className="jp-sub">じしょ</span></h1>
+          <h1 className="page-title">Search, Dictionary &amp; Bookmarks <span className="jp-sub">じしょ</span></h1>
           <p className="page-subtitle">
-            Search instantly across the entire SakuraN5 database — vocabulary, kanji, grammar lessons, kana, and reading passages.
+            Search across all {allEntries.length} ZERO TO JAPAN entries — {VOCABULARY.length} words, kanji, grammar, kana, and reading passages in Japanese, Romaji, English, and Hindi (<span className="hi">हिंदी</span>).
           </p>
         </div>
       </div>
 
       <form onSubmit={handleSearchSubmit} className="search-row">
         <div className="search-input-wrap">
-          <Search size={17} />
+          <Search size={17} aria-hidden="true" />
           <input
             className="input"
-            placeholder="Search Japanese, Hiragana, Katakana, Kanji, Romaji, or English..."
+            aria-label="Search dictionary"
+            placeholder="Search Japanese, Hiragana, Katakana, Kanji, Romaji, English, or हिंदी..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -120,11 +124,13 @@ export default function DictionaryPage() {
         </div>
       )}
 
-      <div className="text-xs text-muted mb-3">Showing {results.length} result{results.length === 1 ? '' : 's'}</div>
+      <div className="text-xs text-muted mb-3">
+        Showing {results.length} of <strong>{allMatches.length}</strong> match{allMatches.length === 1 ? '' : 'es'}
+      </div>
 
       {results.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: 32 }}>
-          <p className="text-soft">No dictionary entries matched. Try searching a simpler keyword like “water”, “taberu”, “station”, or “は”.</p>
+          <p className="text-soft">No dictionary entries matched. Try searching “water”, “पानी”, “taberu”, “station”, or “は”.</p>
         </div>
       ) : (
         <div className="grid-2">
@@ -141,7 +147,7 @@ export default function DictionaryPage() {
                   <div className="flex gap-1">
                     {r.audio && <AudioButton text={r.audio} compact />}
                     {bmType && (
-                      <button type="button" className={`icon-btn ${isBm ? 'active' : ''}`} style={{ width: 30, height: 30 }} onClick={() => toggleBookmark(bmType, r.id, r.title)} aria-label="Bookmark">
+                      <button type="button" className={`icon-btn ${isBm ? 'active' : ''}`} style={{ width: 32, height: 32 }} onClick={() => toggleBookmark(bmType, r.id, r.title)} aria-label={`Bookmark ${r.title}`}>
                         <Bookmark size={14} fill={isBm ? 'currentColor' : 'none'} />
                       </button>
                     )}
@@ -149,7 +155,7 @@ export default function DictionaryPage() {
                 </div>
                 <div className="jp font-bold" style={{ fontSize: '1.25rem' }}>{r.title}</div>
                 <div className="text-xs text-muted jp">{r.reading}{r.romaji ? ` · ${r.romaji}` : ''}</div>
-                <div className="text-sm mt-2">{r.meaning}</div>
+                <div className="text-sm hi mt-2">{r.meaning}</div>
                 <div className="text-xs text-soft mt-1">{r.extra}</div>
                 <button type="button" className="btn btn-soft btn-sm mt-2" onClick={() => navigate(r.page)}>Open in {r.type}</button>
               </div>

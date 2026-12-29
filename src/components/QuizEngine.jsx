@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CheckCircle2, XCircle, RotateCcw, Clock, ArrowRight } from 'lucide-react';
 import AudioButton from './AudioButton';
 import { useApp } from '../context/AppContext';
@@ -20,20 +20,70 @@ export default function QuizEngine({
   const [finished, setFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(timedSeconds);
 
+  const answersRef = useRef([]);
+  const finishedRef = useRef(false);
+  const selectedRef = useRef(null);
+  const indexRef = useRef(0);
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+
+  const finishQuiz = useCallback((finalAnswers) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setFinished(true);
+    const list = Array.isArray(finalAnswers) ? finalAnswers : answersRef.current;
+    const score = list.filter((a) => a.correct).length;
+    const weakItems = list
+      .filter((a) => !a.correct)
+      .map((a) => {
+        const q = questions[a.qIndex];
+        if (!q) return null;
+        return {
+          key: q.weakKey || `${module}:${q.prompt.slice(0, 28)}`,
+          label: q.weakLabel || q.prompt.slice(0, 38),
+          module,
+          prompt: q.prompt,
+          yourAnswer: q.options[a.choice] || 'Skipped',
+          correctAnswer: q.options[q.answer] || '',
+          exp: q.exp || '',
+        };
+      })
+      .filter(Boolean);
+    recordQuizResult({ module, label: title, score, total: questions.length, weakItems });
+    onComplete?.({ score, total: questions.length, answers: list });
+  }, [questions, module, title, recordQuizResult, onComplete]);
+
   useEffect(() => {
     if (!timedSeconds || finished) return undefined;
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          setFinished(true);
+          let snapshot = answersRef.current;
+          if (delayedFeedback && selectedRef.current !== null && !snapshot.some((a) => a.qIndex === indexRef.current)) {
+            const q = questions[indexRef.current];
+            snapshot = [
+              ...snapshot,
+              { qIndex: indexRef.current, choice: selectedRef.current, correct: selectedRef.current === q?.answer },
+            ];
+            setAnswers(snapshot);
+          }
+          queueMicrotask(() => finishQuiz(snapshot));
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [timedSeconds, finished]);
+  }, [timedSeconds, finished, delayedFeedback, questions, finishQuiz]);
 
   const current = questions[index];
   const answeredCurrent = selected !== null;
@@ -47,27 +97,6 @@ export default function QuizEngine({
     if (!delayedFeedback) {
       setAnswers((prev) => [...prev, { qIndex: index, choice: optIdx, correct: isCorrect }]);
     }
-  };
-
-  const finishQuiz = (allAnswers) => {
-    setFinished(true);
-    const score = allAnswers.filter((a) => a.correct).length;
-    const weakItems = allAnswers
-      .filter((a) => !a.correct)
-      .map((a) => {
-        const q = questions[a.qIndex];
-        return {
-          key: q.weakKey || `${module}:${q.prompt.slice(0, 28)}`,
-          label: q.weakLabel || q.prompt.slice(0, 38),
-          module,
-          prompt: q.prompt,
-          yourAnswer: q.options[a.choice] || 'Skipped',
-          correctAnswer: q.options[q.answer] || '',
-          exp: q.exp || '',
-        };
-      });
-    recordQuizResult({ module, label: title, score, total: questions.length, weakItems });
-    onComplete?.({ score, total: questions.length, answers: allAnswers });
   };
 
   const next = () => {
@@ -86,6 +115,10 @@ export default function QuizEngine({
   };
 
   const restart = () => {
+    finishedRef.current = false;
+    answersRef.current = [];
+    selectedRef.current = null;
+    indexRef.current = 0;
     setIndex(0);
     setSelected(null);
     setAnswers([]);
@@ -100,13 +133,19 @@ export default function QuizEngine({
   if (finished) {
     const score = answers.filter((a) => a.correct).length;
     const pct = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+    const encouragement =
+      pct >= 90 ? 'Wonderful job! You are really getting confident!' :
+      pct >= 70 ? 'Nice progress! Keep practicing calmly.' :
+      'Every mistake helps your memory grow stronger — try again anytime!';
     return (
       <div className="card">
         <div className="flex items-center justify-between gap-3" style={{ flexWrap: 'wrap' }}>
           <div>
             <span className="chip chip-sakura mb-2">Practice Result (Raw Score)</span>
             <h2 style={{ fontSize: '1.6rem' }}>{title} — Complete!</h2>
-            <p className="text-soft mt-2">You answered <strong>{score}</strong> out of <strong>{questions.length}</strong> correctly ({pct}%).</p>
+            <p className="text-soft mt-2">
+              You answered <strong>{score}</strong> out of <strong>{questions.length}</strong> correctly ({pct}%). {encouragement}
+            </p>
           </div>
           <div style={{ textAlign: 'center', padding: '14px 22px', borderRadius: 20, background: pct >= 70 ? 'var(--matcha-soft)' : 'var(--butter-soft)' }}>
             <div style={{ fontSize: '2rem', fontWeight: 800, color: pct >= 70 ? 'var(--matcha-deep)' : 'var(--butter-deep)' }}>{pct}%</div>
@@ -126,7 +165,7 @@ export default function QuizEngine({
                 </div>
                 <div className="text-sm mt-2">
                   Correct answer: <strong className="jp">{q.options[q.answer]}</strong>
-                  {!ok && a && <span> · Your choice: <span className="jp">{q.options[a.choice]}</span></span>}
+                  {!ok && a ? <span> · Your choice: <span className="jp">{q.options[a.choice]}</span></span> : !ok ? <span> · Unanswered</span> : null}
                 </div>
                 {q.exp && <div className="text-sm text-soft mt-2">{q.exp}</div>}
               </div>
@@ -145,20 +184,22 @@ export default function QuizEngine({
   return (
     <div className="card">
       <div className="flex items-center justify-between gap-2 mb-3" style={{ flexWrap: 'wrap' }}>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
           <span className="chip chip-sakura">{title}</span>
           <span className="text-sm font-bold text-muted">Question {index + 1} / {questions.length}</span>
         </div>
         <div className="flex items-center gap-2">
           {timedSeconds > 0 && (
-            <span className="stat-pill streak"><Clock size={14} /> {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</span>
+            <span className="stat-pill streak" aria-label={`Time left: ${timeLeft} seconds`}>
+              <Clock size={14} /> {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
+            </span>
           )}
           {onExit && <button type="button" className="btn btn-secondary btn-sm" onClick={onExit}>Exit</button>}
         </div>
       </div>
 
       <div className="progress-track mb-4">
-        <div className="progress-fill" style={{ width: `${((index) / questions.length) * 100}%` }} />
+        <div className="progress-fill" style={{ width: `${(index / questions.length) * 100}%` }} />
       </div>
 
       <div style={{ textAlign: 'center', padding: '12px 0' }}>
@@ -201,10 +242,10 @@ export default function QuizEngine({
       </div>
 
       {!delayedFeedback && answeredCurrent && (
-        <div className={`notice mt-4 ${selected === current.answer ? 'notice-success' : 'notice-sakura'}`}>
+        <div className={`notice mt-4 ${selected === current.answer ? 'notice-success' : 'notice-sakura'}`} role="status">
           {selected === current.answer ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
           <div>
-            <strong>{selected === current.answer ? 'Correct! Great work!' : `Not quite — answer: ${current.options[current.answer]}`}</strong>
+            <strong>{selected === current.answer ? 'Nice job! That is correct!' : `Good try! Correct answer: ${current.options[current.answer]}`}</strong>
             {current.exp && <div className="mt-1">{current.exp}</div>}
           </div>
         </div>

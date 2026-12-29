@@ -35,9 +35,13 @@ export default function ReadingPage() {
         parts.push(
           <span
             key={i}
+            role="button"
+            tabIndex={0}
             className={`tappable-word ${popover?.word === matched ? 'selected' : ''}`}
             onClick={() => setPopover({ word: matched, ...entry })}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPopover({ word: matched, ...entry }); } }}
             title="Tap to see reading & meaning"
+            aria-label={`Word ${matched}: show reading and meaning`}
           >
             {matched}
           </span>

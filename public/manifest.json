@@ -1,19 +1,31 @@
 {
-  "name": "SakuraN5 — Japanese N5 Learning",
-  "short_name": "SakuraN5",
-  "description": "A calm, beginner-friendly JLPT N5 Japanese self-study platform with scripts, vocabulary, kanji, grammar, flashcards, and practice exams.",
+  "name": "ZERO TO JAPAN — さくらN5 Japanese Learning",
+  "short_name": "ZeroToJapan",
+  "description": "A safe, calm, beginner-friendly JLPT N5 Japanese platform with Hiragana, Katakana, 1,351+ Vocabulary words (English & Hindi), Kanji, Grammar, Flashcards, Quizzes, and Mock Exams.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fff9f3",
-  "theme_color": "#e98ba7",
+  "background_color": "#fffaf5",
+  "theme_color": "#e27d9b",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./images/mochi.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
+      "src": "./images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./images/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

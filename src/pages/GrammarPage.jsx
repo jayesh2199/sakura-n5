@@ -56,6 +56,11 @@ export default function GrammarPage() {
             </span>
           </div>
           <p className="text-soft mt-2">{activeLesson.summary}</p>
+          {effectiveHinglish && activeLesson.hinglish && (
+            <div className="text-sm mt-2 hi" style={{ padding: '10px 14px', borderRadius: 12, background: 'var(--butter-soft)', border: '1px solid var(--butter)' }}>
+              <strong>Hindi / Hinglish Explanation:</strong> {activeLesson.hinglish}
+            </div>
+          )}
 
           <div style={{ marginTop: 14, padding: '12px 16px', borderRadius: 14, background: 'var(--sakura-soft)', border: '1px solid var(--sakura-mid)' }}>
             <div className="text-xs font-bold" style={{ color: 'var(--sakura-deep)' }}>SENTENCE FORMULA</div>
@@ -63,10 +68,10 @@ export default function GrammarPage() {
           </div>
 
           <details style={{ marginTop: 14, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
-            <summary style={{ fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer' }}>More explanation &amp; Hinglish tip (tap to expand)</summary>
+            <summary style={{ fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer' }}>When to use it &amp; extra tips (tap to expand)</summary>
             <div className="mt-2 text-sm text-soft">
               <div><strong>When to use it:</strong> {activeLesson.whenToUse}</div>
-              {effectiveHinglish && <div className="mt-2"><strong>Hinglish tip:</strong> {activeLesson.hinglish}</div>}
+              {activeLesson.prerequisite && <div className="mt-2"><strong>Helpful first:</strong> {activeLesson.prerequisite}</div>}
             </div>
           </details>
         </div>

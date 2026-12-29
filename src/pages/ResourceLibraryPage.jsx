@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Download, Upload, FileText, Trash2, Search, Eye, X, Presentation } from 'lucide-react';
 import { GENERATED_RESOURCES } from '../data/resources';
 import { idbListResources, idbSaveResource, idbDeleteResource, isIndexedDbAvailable } from '../utils/db';
+import { sanitizeFilename, sanitizePlainText, validateUploadMagicBytes } from '../utils/security';
 import { useApp } from '../context/AppContext';
 import MascotCallout from '../components/MascotCallout';
 
@@ -31,6 +32,18 @@ export default function ResourceLibraryPage() {
       .then((rows) => setUploads(rows.sort((a, b) => b.createdAt - a.createdAt)))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!previewItem) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (previewItem.revoke && previewItem.url) URL.revokeObjectURL(previewItem.url);
+        setPreviewItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [previewItem]);
 
   const allItems = useMemo(() => {
     const builtIn = GENERATED_RESOURCES.map((r) => ({
@@ -67,6 +80,11 @@ export default function ResourceLibraryPage() {
       setUploadError('File is larger than 10 MB. Please choose a smaller document.');
       return;
     }
+    const sigCheck = await validateUploadMagicBytes(fileObj, ext);
+    if (!sigCheck.ok) {
+      setUploadError(sigCheck.error);
+      return;
+    }
     if (!isIndexedDbAvailable()) {
       setUploadError('IndexedDB storage is unavailable on this browser.');
       return;
@@ -74,15 +92,16 @@ export default function ResourceLibraryPage() {
 
     try {
       const data = await fileObj.arrayBuffer();
+      const safeName = sanitizeFilename(fileObj.name, `note.${ext}`);
       const record = {
         id: `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title: title.trim() || fileObj.name,
-        description: desc.trim() || 'Personal uploaded study resource.',
+        title: sanitizePlainText(title, 80) || safeName,
+        description: sanitizePlainText(desc, 220) || 'Personal uploaded study resource.',
         topic,
         level,
         format: ext.toUpperCase() === 'MD' ? 'NOTES' : ext.toUpperCase() === 'TXT' ? 'NOTES' : ext.toUpperCase(),
-        fileName: fileObj.name,
-        mimeType: fileObj.type || 'application/octet-stream',
+        fileName: safeName,
+        mimeType: ext === 'pdf' ? 'application/pdf' : ext === 'txt' || ext === 'md' ? 'text/plain;charset=utf-8' : 'application/octet-stream',
         size: fileObj.size,
         data,
         createdAt: Date.now(),
@@ -100,14 +119,16 @@ export default function ResourceLibraryPage() {
   };
 
   const downloadUpload = (item) => {
-    const blob = new Blob([item.data], { type: item.mimeType });
+    const safeFile = sanitizeFilename(item.fileName, 'resource');
+    const blob = new Blob([item.data], { type: item.mimeType || 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = item.fileName;
+    a.download = safeFile;
+    a.rel = 'noopener noreferrer';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast(`Download started: ${item.fileName}`);
+    showToast(`Download started: ${safeFile}`);
   };
 
   const previewResource = (item) => {
@@ -254,14 +275,14 @@ export default function ResourceLibraryPage() {
       </div>
 
       {previewItem && (
-        <div className="modal-backdrop" onClick={closePreview}>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Preview: ${previewItem.title}`} onClick={closePreview}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 880, height: '85vh', display: 'flex', flexDirection: 'column' }}>
             <div className="modal-header">
               <h2 style={{ fontSize: '1.15rem' }}>{previewItem.title}</h2>
               <button type="button" className="icon-btn" onClick={closePreview} aria-label="Close preview"><X size={18} /></button>
             </div>
             {previewItem.format === 'PDF' ? (
-              <iframe title={previewItem.title} src={previewItem.url} style={{ flex: 1, width: '100%', border: '1px solid var(--border)', borderRadius: 12 }} />
+              <iframe title={previewItem.title} src={previewItem.url} referrerPolicy="no-referrer" style={{ flex: 1, width: '100%', border: '1px solid var(--border)', borderRadius: 12 }} />
             ) : (
               <pre style={{ flex: 1, overflow: 'auto', whiteSpace: 'pre-wrap', padding: 14, borderRadius: 12, background: 'var(--bg-subtle)', fontSize: '0.88rem' }}>{previewItem.text}</pre>
             )}

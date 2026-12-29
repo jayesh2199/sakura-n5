@@ -1,5 +1,6 @@
 // Versioned, safe local-first persistence (Schema v2)
 // Mirrors to IndexedDB via db.js, validates imports, handles quotas, never wipes data on error.
+import { stripDangerousKeys, sanitizePlainText } from './security.js';
 
 export const STORAGE_KEY = 'sakura_n5_state_v1'; // Kept compatible with existing returning users!
 export const STORAGE_BACKUP_KEY = 'sakura_n5_state_backup_v2';
@@ -10,16 +11,20 @@ export function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB max backup JSON size
+
 export const DEFAULT_SETTINGS = {
   theme: 'light', // 'light' | 'dark' | 'reading'
   learningMode: 'beginner', // 'beginner' | 'immersion' | 'revision' | 'quiz' | 'challenge'
   showRomaji: true,
   showFurigana: true,
+  showHindi: true,
   showHinglish: true,
+  showGuidance: true,
   audioRate: 0.9,
   dailyGoalXp: 50,
   reduceMotion: false,
-  reminderNote: 'Daily gentle reminder: aim for 10–15 calm minutes of study.',
+  reminderNote: 'Gentle reminder: even 5 calm minutes of Japanese counts!',
 };
 
 export function createInitialState() {
@@ -70,7 +75,6 @@ export function createInitialState() {
     savedLessons: [], // [{ type, id, title, page }]
 
     // Structured Mistake Review Log
-    // [{ id, module, prompt, yourAnswer, correctAnswer, explanation, count, lastSeen, resolved }]
     mistakes: [],
 
     // Spaced Repetition (SM-2 inspired)
@@ -95,64 +99,136 @@ function asArray(v) {
 }
 
 function asObject(v) {
-  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  return stripDangerousKeys(v);
 }
 
-// Non-destructive v1 -> v2 schema migration + sanitization against corrupted JSON
+function cleanStringArray(v, maxItems = 2500, maxLen = 120) {
+  const out = [];
+  const seen = new Set();
+  for (const item of asArray(v)) {
+    if (typeof item === 'string') {
+      const clean = sanitizePlainText(item, maxLen);
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+        if (out.length >= maxItems) break;
+      }
+    }
+  }
+  return out;
+}
+
+function sanitizeSettings(rawSettings, defaults) {
+  const s = asObject(rawSettings);
+  const themes = ['light', 'dark', 'reading'];
+  const modes = ['beginner', 'immersion', 'revision', 'quiz', 'challenge'];
+  const rate = Number(s.audioRate);
+  const goal = Number(s.dailyGoalXp);
+  return {
+    ...defaults,
+    theme: themes.includes(s.theme) ? s.theme : defaults.theme,
+    learningMode: modes.includes(s.learningMode) ? s.learningMode : defaults.learningMode,
+    showRomaji: typeof s.showRomaji === 'boolean' ? s.showRomaji : defaults.showRomaji,
+    showFurigana: typeof s.showFurigana === 'boolean' ? s.showFurigana : defaults.showFurigana,
+    showHindi: typeof s.showHindi === 'boolean' ? s.showHindi : defaults.showHindi,
+    showHinglish: typeof s.showHinglish === 'boolean' ? s.showHinglish : defaults.showHinglish,
+    showGuidance: typeof s.showGuidance === 'boolean' ? s.showGuidance : defaults.showGuidance,
+    reduceMotion: typeof s.reduceMotion === 'boolean' ? s.reduceMotion : defaults.reduceMotion,
+    audioRate: Number.isFinite(rate) ? Math.min(1.5, Math.max(0.5, Number(rate.toFixed(2)))) : defaults.audioRate,
+    dailyGoalXp: Number.isFinite(goal) ? Math.min(300, Math.max(10, Math.round(goal))) : defaults.dailyGoalXp,
+    reminderNote: typeof s.reminderNote === 'string' ? sanitizePlainText(s.reminderNote, 180) : defaults.reminderNote,
+  };
+}
+
+function pruneDailyLog(log) {
+  const clean = {};
+  const keys = Object.keys(asObject(log)).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-365);
+  for (const k of keys) {
+    const entry = asObject(log[k]);
+    const xp = Number(entry.xp);
+    const act = Number(entry.activities);
+    clean[k] = {
+      xp: Number.isFinite(xp) && xp >= 0 ? Math.min(xp, 100000) : 0,
+      activities: Number.isFinite(act) && act >= 0 ? Math.min(act, 10000) : 0,
+    };
+  }
+  return clean;
+}
+
+function sanitizeMistakes(list) {
+  return asArray(list)
+    .filter((m) => m && typeof m === 'object' && !Array.isArray(m) && typeof m.id === 'string')
+    .slice(0, 150)
+    .map((m) => ({
+      id: sanitizePlainText(m.id, 120),
+      module: sanitizePlainText(m.module || 'general', 40),
+      prompt: sanitizePlainText(m.prompt || '', 300),
+      yourAnswer: sanitizePlainText(m.yourAnswer || '', 200),
+      correctAnswer: sanitizePlainText(m.correctAnswer || '', 200),
+      explanation: sanitizePlainText(m.explanation || '', 500),
+      count: Number.isFinite(Number(m.count)) && Number(m.count) > 0 ? Math.min(999, Math.round(Number(m.count))) : 1,
+      lastSeen: Number.isFinite(Number(m.lastSeen)) ? Number(m.lastSeen) : Date.now(),
+      resolved: Boolean(m.resolved),
+    }));
+}
+
+// Non-destructive v1 -> v2 schema migration + strict sanitization against corrupted/malformed JSON
 export function migrateAndSanitizeState(raw) {
   const base = createInitialState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const safe = stripDangerousKeys(raw);
 
   const merged = {
     ...base,
-    ...raw,
     version: SCHEMA_VERSION,
-    onboardingCompleted: typeof raw.onboardingCompleted === 'boolean'
-      ? raw.onboardingCompleted
-      : (raw.xp > 0 || asArray(raw.grammarCompleted).length > 0 || asArray(raw.vocabKnown).length > 0), // Don't nag returning v1 users!
-    experienceLevel: ['absolute', 'hiragana', 'kana', 'basic'].includes(raw.experienceLevel)
-      ? raw.experienceLevel
+    onboardingCompleted: typeof safe.onboardingCompleted === 'boolean'
+      ? safe.onboardingCompleted
+      : (safe.xp > 0 || asArray(safe.grammarCompleted).length > 0 || asArray(safe.vocabKnown).length > 0),
+    experienceLevel: ['absolute', 'hiragana', 'kana', 'basic'].includes(safe.experienceLevel)
+      ? safe.experienceLevel
       : 'absolute',
-    settings: { ...base.settings, ...asObject(raw.settings) },
+    settings: sanitizeSettings(safe.settings, base.settings),
     bookmarks: {
-      vocab: asArray(raw.bookmarks?.vocab),
-      kanji: asArray(raw.bookmarks?.kanji),
-      grammar: asArray(raw.bookmarks?.grammar),
-      reading: asArray(raw.bookmarks?.reading),
-      questions: asArray(raw.bookmarks?.questions),
+      vocab: cleanStringArray(safe.bookmarks?.vocab),
+      kanji: cleanStringArray(safe.bookmarks?.kanji),
+      grammar: cleanStringArray(safe.bookmarks?.grammar),
+      reading: cleanStringArray(safe.bookmarks?.reading),
+      questions: cleanStringArray(safe.bookmarks?.questions),
     },
-    xp: Number.isFinite(raw.xp) && raw.xp >= 0 ? raw.xp : 0,
-    todayXp: Number.isFinite(raw.todayXp) && raw.todayXp >= 0 ? raw.todayXp : 0,
-    streak: Number.isFinite(raw.streak) && raw.streak >= 0 ? raw.streak : 0,
-    longestStreak: Number.isFinite(raw.longestStreak) && raw.longestStreak >= 0 ? raw.longestStreak : 0,
-    totalSessions: Number.isFinite(raw.totalSessions) && raw.totalSessions >= 0 ? raw.totalSessions : 0,
-    dailyLog: asObject(raw.dailyLog),
-    dailyPracticeCompletedDates: asArray(raw.dailyPracticeCompletedDates),
-    hiraganaStats: asObject(raw.hiraganaStats),
-    katakanaStats: asObject(raw.katakanaStats),
-    vocabKnown: [...new Set(asArray(raw.vocabKnown))],
-    vocabDifficult: [...new Set(asArray(raw.vocabDifficult))],
-    vocabStats: asObject(raw.vocabStats),
-    kanjiKnown: [...new Set(asArray(raw.kanjiKnown))],
-    kanjiDifficult: [...new Set(asArray(raw.kanjiDifficult))],
-    kanjiStats: asObject(raw.kanjiStats),
-    grammarCompleted: [...new Set(asArray(raw.grammarCompleted))],
-    grammarQuizStats: asObject(raw.grammarQuizStats),
-    readingCompleted: [...new Set(asArray(raw.readingCompleted))],
-    listeningCompleted: [...new Set(asArray(raw.listeningCompleted))],
-    sentenceCompleted: [...new Set(asArray(raw.sentenceCompleted))],
-    writingCompleted: [...new Set(asArray(raw.writingCompleted))],
-    speakingPracticed: [...new Set(asArray(raw.speakingPracticed))],
-    savedLessons: asArray(raw.savedLessons),
-    mistakes: asArray(raw.mistakes),
-    srsCards: asObject(raw.srsCards),
-    reviewHistory: asArray(raw.reviewHistory),
-    quizHistory: asArray(raw.quizHistory),
-    mockHistory: asArray(raw.mockHistory),
-    searchHistory: asArray(raw.searchHistory),
-    recentlyViewed: asArray(raw.recentlyViewed),
-    weakTopics: asObject(raw.weakTopics),
-    lastPage: typeof raw.lastPage === 'string' ? raw.lastPage : 'home',
+    xp: Number.isFinite(safe.xp) && safe.xp >= 0 ? Math.min(safe.xp, 10000000) : 0,
+    todayXp: Number.isFinite(safe.todayXp) && safe.todayXp >= 0 ? Math.min(safe.todayXp, 100000) : 0,
+    lastStudyDate: typeof safe.lastStudyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(safe.lastStudyDate) ? safe.lastStudyDate : null,
+    streak: Number.isFinite(safe.streak) && safe.streak >= 0 ? Math.min(safe.streak, 10000) : 0,
+    longestStreak: Number.isFinite(safe.longestStreak) && safe.longestStreak >= 0 ? Math.min(safe.longestStreak, 10000) : 0,
+    totalSessions: Number.isFinite(safe.totalSessions) && safe.totalSessions >= 0 ? Math.min(safe.totalSessions, 100000) : 0,
+    dailyLog: pruneDailyLog(safe.dailyLog),
+    dailyPracticeCompletedDates: cleanStringArray(safe.dailyPracticeCompletedDates, 400, 12).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
+    hiraganaStats: asObject(safe.hiraganaStats),
+    katakanaStats: asObject(safe.katakanaStats),
+    vocabKnown: cleanStringArray(safe.vocabKnown),
+    vocabDifficult: cleanStringArray(safe.vocabDifficult),
+    vocabStats: asObject(safe.vocabStats),
+    kanjiKnown: cleanStringArray(safe.kanjiKnown),
+    kanjiDifficult: cleanStringArray(safe.kanjiDifficult),
+    kanjiStats: asObject(safe.kanjiStats),
+    grammarCompleted: cleanStringArray(safe.grammarCompleted),
+    grammarQuizStats: asObject(safe.grammarQuizStats),
+    readingCompleted: cleanStringArray(safe.readingCompleted),
+    listeningCompleted: cleanStringArray(safe.listeningCompleted),
+    sentenceCompleted: cleanStringArray(safe.sentenceCompleted),
+    writingCompleted: cleanStringArray(safe.writingCompleted),
+    speakingPracticed: cleanStringArray(safe.speakingPracticed),
+    savedLessons: asArray(safe.savedLessons).filter((x) => x && typeof x === 'object').slice(0, 200),
+    mistakes: sanitizeMistakes(safe.mistakes),
+    srsCards: asObject(safe.srsCards),
+    reviewHistory: asArray(safe.reviewHistory).filter((x) => x && typeof x === 'object').slice(0, 200),
+    quizHistory: asArray(safe.quizHistory).filter((x) => x && typeof x === 'object').slice(0, 60),
+    mockHistory: asArray(safe.mockHistory).filter((x) => x && typeof x === 'object').slice(0, 30),
+    searchHistory: cleanStringArray(safe.searchHistory, 12, 80),
+    recentlyViewed: cleanStringArray(safe.recentlyViewed, 30, 80),
+    weakTopics: asObject(safe.weakTopics),
+    lastPage: typeof safe.lastPage === 'string' ? sanitizePlainText(safe.lastPage, 40) : 'home',
+    lastSavedAt: typeof safe.lastSavedAt === 'string' ? sanitizePlainText(safe.lastSavedAt, 40) : null,
   };
 
   // Roll over todayXp safely if date changed (never clears streak or past logs!)
@@ -242,7 +318,8 @@ export function clearAllState(accountId = null) {
 export function exportProgressJson(state) {
   return JSON.stringify(
     {
-      app: 'SakuraN5',
+      app: 'ZeroToJapan',
+      legacyApp: 'SakuraN5',
       exportedAt: new Date().toISOString(),
       schemaVersion: SCHEMA_VERSION,
       data: state,
@@ -253,15 +330,22 @@ export function exportProgressJson(state) {
 }
 
 export function parseImportedProgress(jsonText) {
+  if (typeof jsonText !== 'string' || !jsonText.trim()) {
+    return { ok: false, error: 'Backup file is empty.' };
+  }
+  if (jsonText.length > MAX_IMPORT_BYTES) {
+    return { ok: false, error: 'Backup file is too large (max 2 MB).' };
+  }
   try {
     const parsed = JSON.parse(jsonText);
-    const payload = parsed?.app === 'SakuraN5' && parsed?.data ? parsed.data : parsed;
+    const isWrapped = (parsed?.app === 'ZeroToJapan' || parsed?.app === 'SakuraN5') && parsed?.data;
+    const payload = isWrapped ? parsed.data : parsed;
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      return { ok: false, error: 'Invalid backup format: expected a SakuraN5 JSON object.' };
+      return { ok: false, error: 'Invalid backup format: expected a Zero to Japan / SakuraN5 JSON object.' };
     }
     return { ok: true, state: migrateAndSanitizeState(payload) };
   } catch {
-    return { ok: false, error: 'Could not read JSON file. Please pick a valid SakuraN5 backup file.' };
+    return { ok: false, error: 'Could not read JSON file. Please pick a valid Zero to Japan backup file.' };
   }
 }
 

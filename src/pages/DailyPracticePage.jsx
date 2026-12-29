@@ -36,7 +36,7 @@ export default function DailyPracticePage() {
           <h1 className="page-title">Daily Practice <span className="jp-sub">まいにち</span></h1>
           <p className="page-subtitle">A calm 5-minute guided routine: 3 words, 1 grammar check, and 1 listening ear-warmup.</p>
         </div>
-        <span className="stat-pill streak"><Flame size={15} /> {state.streak}d streak</span>
+        <span className="stat-pill streak" title="No penalty for taking a rest day"><Flame size={15} aria-hidden="true" /> {state.streak} learning {state.streak === 1 ? 'day' : 'days'}</span>
       </div>
 
       {alreadyDone && (

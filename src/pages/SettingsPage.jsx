@@ -182,13 +182,24 @@ export default function SettingsPage() {
         )}
       </div>
 
+      {/* Child-Friendly Privacy Guarantee */}
+      <div className="card card-soft-blue mb-4">
+        <h2 className="card-title mb-2"><ShieldCheck size={18} color="var(--baby-blue-deep)" aria-hidden="true" /> Safe &amp; Child-Friendly Privacy</h2>
+        <ul style={{ margin: 0, paddingLeft: 18 }} className="text-sm text-soft">
+          <li><strong>No personal info collected:</strong> No phone numbers, home addresses, or GPS location requested.</li>
+          <li><strong>No strangers or chat rooms:</strong> Zero public chat, direct messaging, or public leaderboards.</li>
+          <li><strong>No ads or tracking:</strong> Zero ad trackers, hidden analytics, or third-party tracking scripts.</li>
+          <li><strong>Stays on your device:</strong> Learning progress and optional local profiles stay private inside this browser.</li>
+        </ul>
+      </div>
+
       {/* Theme Picker */}
       <div className="card mb-4">
         <h2 className="card-title mb-3">Visual Theme</h2>
         <div className="grid-3">
           {[
             { id: 'light', label: 'Light Mode', desc: 'Cream white & soft sakura pastel', icon: Sun },
-            { id: 'reading', label: 'Comfortable Reading', desc: 'Warm sepia washi paper for long study', icon: BookOpenCheck },
+            { id: 'reading', label: 'Sepia Reading', desc: 'Warm sepia washi paper for long study', icon: BookOpenCheck },
             { id: 'dark', label: 'Dark Mode', desc: 'Cozy warm ink for evening reading', icon: Moon },
           ].map((t) => {
             const Icon = t.icon;
@@ -201,7 +212,7 @@ export default function SettingsPage() {
                 style={{ textAlign: 'left', border: `2px solid ${active ? 'var(--sakura)' : 'var(--border)'}`, background: active ? 'var(--sakura-soft)' : undefined }}
                 onClick={() => updateSettings({ theme: t.id })}
               >
-                <Icon size={20} color="var(--sakura-deep)" />
+                <Icon size={20} color="var(--sakura-deep)" aria-hidden="true" />
                 <div className="font-bold mt-2">{t.label}</div>
                 <div className="text-xs text-soft mt-1">{t.desc}</div>
               </button>
@@ -237,13 +248,15 @@ export default function SettingsPage() {
 
       {/* Reading & Audio Toggles */}
       <div className="card mb-4">
-        <h2 className="card-title mb-3">Reading & Study Preferences</h2>
+        <h2 className="card-title mb-3">Reading &amp; Study Preferences</h2>
         <div className="flex flex-col gap-3">
           {[
+            { key: 'showGuidance', label: 'Beginner Guidance Mode', desc: 'Shows calm "Start here" and step-by-step helper tips across pages.' },
             { key: 'showRomaji', label: 'Show Romaji reading aid', desc: 'Overridden automatically in Japanese Immersion Mode.' },
             { key: 'showFurigana', label: 'Show Hiragana reading support', desc: 'Displays kana readings below kanji sentences.' },
+            { key: 'showHindi', label: 'Show Hindi (हिंदी) meanings', desc: 'Displays Devanagari Hindi meanings alongside English.' },
             { key: 'showHinglish', label: 'Show simple Hinglish hints', desc: 'Optional Hindi-English beginner memory cues.' },
-            { key: 'reduceMotion', label: 'Reduce animations', desc: 'Softens transitions and hover movements.' },
+            { key: 'reduceMotion', label: 'Reduce animations', desc: 'Softens transitions and hover movements (also follows OS setting).' },
           ].map((item) => (
             <label key={item.key} className="flex items-center justify-between gap-3" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--bg-subtle)', cursor: 'pointer' }}>
               <div>
